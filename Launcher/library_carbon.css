@@ -1,0 +1,251 @@
+:root{--bg:#15181c;--surface:#202429;--panel-bg:#1a1e23;--line:#343b44;--text-color:#e8ebee;--muted:#a0a9b2;--champagne:#c5ad83;--selected:#423b30;--on:#191b20;--amber:var(--champagne);color-scheme:dark}
+:root[data-carbon-theme=light]{--bg:#f1f3f4;--surface:#fff;--panel-bg:#f8f9fa;--line:#ccd4d8;--text-color:#27343b;--muted:#576b72;--champagne:#98631b;--selected:#ecdfca;--on:#fff;color-scheme:light}
+body{min-width:0!important;margin:0;background:var(--bg)!important;color:var(--text-color)!important;font-family:Jost,"Segoe UI",sans-serif!important;font-size:14px}
+header{height:64px!important;gap:12px!important;background:var(--bg)!important;border-color:var(--line)!important;padding:0 20px!important}
+header .brand{width:auto!important;flex:0 0 auto!important;font-size:18px!important;font-weight:500;gap:10px;white-space:nowrap;letter-spacing:0}
+header .brand>div{display:flex;align-items:center;gap:14px}
+header .brand small{font-size:15px!important;font-weight:400!important;display:inline;margin:0;padding-left:14px;border-left:1px solid var(--line);color:var(--text-color)!important}
+header .brand svg{width:26px;height:34px;color:var(--champagne)}
+header input{height:38px!important;min-width:90px;border-radius:5px!important}
+header .suite-home{font-size:24px;color:var(--champagne);padding:2px 12px;line-height:1.35}
+header [data-library-tool=analyze]{background:var(--champagne)!important;color:var(--on)!important;border-color:var(--champagne)!important;font-weight:600;min-width:100px}
+.header-tools button,.header-tools button:hover{color:var(--muted)!important;background:transparent!important}
+#shell{height:calc(100vh - 154px)!important;grid-template-columns:210px minmax(0,1fr) 294px!important;gap:0}
+.precision #shell{grid-template-columns:210px minmax(0,1fr)!important}
+aside,article,footer,main{background:var(--bg)!important;border-color:var(--line)!important}
+aside{padding:14px 12px}article{padding:14px 12px}
+button,input,select,textarea,.toolbar select{background:var(--surface)!important;color:var(--text-color)!important;border:1px solid var(--line)!important;border-radius:5px!important}
+button:hover,button:focus-visible,input:focus-visible{border-color:var(--champagne)!important;outline-color:var(--champagne)!important}
+button.active,nav button.active{background:var(--selected)!important;color:var(--text-color)!important}
+nav button{background:transparent!important;border:0!important;padding:8px 10px!important;font-size:14px;min-height:34px}
+nav svg,.brand svg,.stars{color:var(--champagne)!important}
+#lists button[data-brand-icon] > span{display:flex;align-items:center;gap:10px;min-width:0}
+#lists button[data-brand-icon] svg{width:18px;height:18px;flex:0 0 18px;color:var(--champagne)!important}
+nav small{background:transparent!important;color:var(--muted)!important}
+hr{border-color:var(--line)!important}
+.library-heading{display:flex;align-items:center;justify-content:space-between;font-size:21px;padding:12px 16px 9px;border-bottom:1px solid var(--line);gap:10px}
+.library-heading .modes{display:flex;gap:0;font-size:12px}
+.library-heading .modes button{padding:5px 12px;border-radius:0!important}
+.library-heading .modes button:first-child{border-radius:5px 0 0 5px!important}
+.library-heading .modes button:last-child{border-radius:0 5px 5px 0!important}
+.library-heading .modes button.active,.actions .gold,.tabs button.active{background:var(--champagne)!important;color:var(--on)!important}
+.toolbar{background:var(--bg)!important;padding:10px 16px!important;gap:6px;border-bottom:1px solid var(--line)}
+.toolbar select{font-size:12px;padding:5px 8px!important;max-width:175px}
+.covers{min-height:0!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;padding:10px!important;margin:10px 14px;border:1px solid var(--line);border-radius:7px}
+.album{border-radius:5px;display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);column-gap:8px;align-content:center;align-items:center;min-height:70px}
+.album .cover{grid-row:span 2;width:100%;border:1px solid var(--line);box-shadow:none!important;background:var(--surface)}
+.album b,.album small{margin:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+.album small,small,.count,.summary p{color:var(--muted)!important}
+.album.selected{border-color:var(--champagne)!important}
+.immersive .covers{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.immersive .album{display:block}
+table{font-size:12px!important;border-collapse:collapse;line-height:1.3}
+th{background:var(--surface)!important;color:var(--muted)!important;font-weight:500!important;position:sticky;top:0;z-index:1}
+td,th{border-bottom:1px solid var(--line);padding:5px 7px!important}
+tbody tr{height:33px!important}
+tbody tr:nth-child(even){background:var(--panel-bg)!important}
+tbody tr:hover,tbody tr.selected{background:var(--selected)!important}
+tbody tr.selected td{color:var(--text-color)!important}
+td:nth-last-child(2),tbody tr.selected td:nth-last-child(2){color:var(--champagne)!important}
+.trackcell img{background:var(--surface);border:1px solid var(--line)}
+.count{background:var(--panel-bg)!important;border-color:var(--line)!important;padding:8px 14px!important}
+.tabs{margin-bottom:14px;border-color:var(--line)!important;gap:3px}
+.tabs button{font-size:12px!important;padding:7px 3px!important;background:transparent!important;border:0!important}
+.summary{display:block!important}
+.summary img,.summary .cover{width:min(100%,205px)!important;display:block;margin:0 auto 13px;border:1px solid var(--line);background:var(--surface);border-radius:5px}
+.summary h3{font-weight:500!important;font-size:19px!important;margin-bottom:8px}
+.summary p{font-size:13px!important}
+.detailrow{border-color:var(--line)!important;height:auto!important;min-height:30px;padding:6px 0!important}
+footer{height:90px!important;gap:12px!important;padding:10px 18px!important}
+footer #thumb{width:64px!important;height:64px!important;flex-basis:64px!important;background:var(--surface);border:1px solid var(--line);border-radius:5px}
+footer .track{flex-basis:205px!important}
+footer button{border:0!important;background:transparent!important}
+footer .transport #play{width:42px!important;height:42px!important;background:transparent!important;border:2px solid var(--champagne)!important;color:var(--champagne)!important;box-shadow:none!important}
+footer .transport button{color:var(--text-color)!important}
+footer .transport button.on,footer button:hover{color:var(--champagne)!important}
+footer input[type=range],progress{accent-color:var(--champagne)!important}
+footer .time{color:var(--muted)!important}
+dialog{background:var(--panel-bg)!important;color:var(--text-color)!important;border:1px solid var(--line)!important;border-radius:9px!important;padding:22px;max-width:90vw;max-height:85vh;overflow:auto;box-shadow:0 18px 70px #0005}
+dialog::backdrop{background:#0007}
+dialog h3{font-size:19px;font-weight:500}
+dialog button{margin:3px}
+.track-menu{position:fixed;z-index:9999;min-width:230px;max-width:min(330px,94vw);max-height:calc(100vh - 8px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px;box-shadow:0 8px 25px #0005}
+.track-menu>button{display:block;width:100%;text-align:left;border:0!important;padding:6px 10px;font-size:13px}
+.track-menu button:hover,.track-menu button:focus-visible{background:var(--selected)!important}
+.menu-rating{display:flex;flex-wrap:wrap;font-size:12px;gap:2px;padding:4px 8px;align-items:center;color:var(--muted)}
+.menu-rating button{font-size:10px;padding:3px;color:var(--champagne)!important}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--bg)!important}
+::-webkit-scrollbar-thumb{background:var(--muted)!important;border-color:var(--bg)!important}
+@media(max-width:1250px){#shell{grid-template-columns:176px minmax(0,1fr) 252px!important}.precision #shell{grid-template-columns:176px minmax(0,1fr)!important}header .brand small{font-size:13px!important}.covers{grid-template-columns:repeat(3,minmax(0,1fr));}.covers .album:nth-child(n+4){display:none}.immersive .covers .album:nth-child(n+4){display:block}footer .track{flex-basis:145px!important}}
+
+/* Carbon: keep each content region in normal flow.
+   The cover grid must grow to fit its rows, never shrink against the table
+   or pagination when a catalogue contains more than a viewport of releases. */
+#shell{grid-template-rows:minmax(0,1fr)}
+#shell>main{min-height:0;min-width:0;overflow:auto}
+#shell>main>.library-heading,
+#shell>main>.toolbar,
+#shell>main>#covers,
+#shell>main>table,
+#shell>main>.count,
+#shell>main>div:not(#covers){flex-shrink:0}
+#shell>main>#covers{
+    flex:0 0 auto;
+    height:auto;
+    max-height:none;
+    min-height:0!important;
+    grid-auto-rows:max-content;
+    align-content:start;
+    align-items:start;
+    overflow:visible
+}
+#covers:empty{display:none}
+#covers>.album{
+    min-width:0;
+    height:auto;
+    overflow:hidden;
+    align-self:stretch;
+    border-width:1px;
+    padding:5px
+}
+#covers>.album>.cover{
+    display:block;
+    width:100%;
+    height:auto;
+    min-width:0;
+    aspect-ratio:1/1;
+    object-fit:contain;
+    flex:none;
+    background:var(--surface)
+}
+#covers>.album>img:not([src]){border-color:var(--line)}
+/* Hybrid: one compact, horizontal row of complete covers and titles. */
+body:not(.immersive):not(.precision) #covers>.album{
+    display:grid;
+    grid-template-columns:minmax(0,42%) minmax(0,1fr);
+    grid-template-rows:auto auto;
+    align-content:center;
+    align-items:center
+}
+body:not(.immersive):not(.precision) #covers>.album>.cover{grid-row:1/span 2}
+body.immersive #covers>.album{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    gap:5px;
+    padding:5px
+}
+body.immersive #covers>.album>b{font-size:14px;min-height:1.2em;margin-top:3px}
+body.immersive #covers>.album>small{font-size:12px;min-height:1.2em}
+/* Keep all track columns available. At narrow widths only, allow horizontal
+   scrolling rather than letting a long release title determine table width. */
+#shell>main>table:has(#rows tr td:nth-child(11)){
+    table-layout:fixed;
+    width:100%;
+    min-width:820px
+}
+#shell>main>table:has(#rows tr td:nth-child(11)) :is(th,td){
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis
+}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(1){width:30px}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(2){width:calc((100% - 265px)*.28)}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(3){width:calc((100% - 265px)*.21)}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(4){width:calc((100% - 265px)*.22)}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(5){width:calc((100% - 265px)*.17)}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(6){width:calc((100% - 265px)*.12)}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(7){width:48px}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(8){width:42px}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(9){width:30px}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(10){width:67px}
+#shell>main>table:has(#rows tr td:nth-child(11)) th:nth-child(11){width:48px}
+.trackcell{width:100%;max-width:none;min-width:0}
+.trackcell span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer .transport #play{border-radius:50%!important}
+@media(max-width:1250px){
+    body.immersive #covers{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+
+/* A single type scale across the native Carbon library. */
+header .brand{font-size:18px!important;font-weight:400!important}
+header .brand small{font-size:14px!important;font-weight:400!important}
+header input,header [data-library-tool=analyze]{font-size:14px!important;font-weight:500!important}
+.library-heading{font-size:20px;font-weight:400}
+nav button,.toolbar select,.library-heading .modes button{font-size:13px!important;font-weight:400}
+#shell>main>table{font-size:13px!important}
+#shell>main>table th{font-weight:500!important}
+#covers .album b{font-size:13px!important;font-weight:500}
+#covers .album small{font-size:12px!important;font-weight:400}
+#detail .summary h3{font-size:18px!important;line-height:1.3;font-weight:400!important}
+#detail .summary p,.detailrow,.detailrow>span:last-child,.tabs button{font-size:13px!important;font-weight:400}
+#detail .actions .gold{font-size:14px;font-weight:500}
+#detail .detailrow button[title*="stelle"]{border:0!important;background:transparent!important;color:var(--champagne)!important}
+header .suite-home{display:grid;place-items:center;width:39px;height:39px;padding:8px;flex:none}
+header .suite-home svg{width:21px;height:21px;color:var(--champagne)}
+/* Transport follows the approved single-line player: cover, identity,
+   five transport controls, waveform, time and a dedicated volume group. */
+footer{
+    display:grid!important;
+    grid-template-columns:64px minmax(110px,1fr) max-content minmax(70px,1.35fr) max-content minmax(102px,142px);
+    align-items:center;
+    column-gap:14px!important;
+    overflow:hidden
+}
+footer .track{width:auto!important;min-width:0;padding-right:4px}
+footer .track b{font-size:15px!important;font-weight:400!important;line-height:1.25}
+footer .track small{font-size:13px!important;font-weight:400!important;line-height:1.25}
+footer .transport{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border-left:1px solid var(--line);border-right:1px solid var(--line);height:44px}
+footer .transport button{width:28px;height:32px;padding:4px;display:grid;place-items:center;flex:none;border-radius:4px!important}
+footer .transport button svg{width:20px!important;height:20px!important;display:block}
+footer .transport #play{width:44px!important;height:44px!important;border-radius:50%!important;padding:9px}
+footer .transport #play svg{width:22px!important;height:22px!important}
+footer .transport button:focus-visible{outline:2px solid var(--champagne)!important;outline-offset:3px}
+footer .transport button:disabled{opacity:.42}
+footer .transport button.on{color:var(--champagne)!important}
+footer svg#wave{width:100%;height:49px;min-width:0;display:block}
+footer #wave>path{stroke:var(--muted)}
+footer #wave>path[clip-path]{stroke:var(--champagne)}
+footer .time{font-size:12px!important;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+footer .volume{display:flex;gap:9px;justify-content:flex-end;align-items:center;border-left:1px solid var(--line);padding-left:12px;min-width:0}
+footer .volume svg{width:20px!important;height:20px!important;flex:0 0 20px}
+footer .volume input{flex:1 1 0!important;min-width:0;width:100%!important;padding:0;border:0!important;background:transparent!important;margin:0}
+@media(max-width:1250px){
+    footer{grid-template-columns:56px minmax(85px,1fr) max-content minmax(48px,1fr) max-content minmax(85px,110px);column-gap:9px!important}
+    footer #thumb{width:56px!important;height:56px!important}
+    footer .transport{gap:4px;padding:0 8px}
+    body:not(.immersive):not(.precision) #covers>.album:nth-child(n+4){display:none}
+}
+
+/* Collapsible inspector: return its entire column to the library. */
+:root{--library-sidebar-width:210px;--library-inspector-width:294px}
+@media(max-width:1250px){
+    :root{--library-sidebar-width:176px;--library-inspector-width:252px}
+}
+:root[data-details-panel="open"] #shell{
+    grid-template-columns:var(--library-sidebar-width) minmax(0,1fr) var(--library-inspector-width)!important
+}
+:root[data-details-panel="open"] #shell>article{display:block!important;min-width:0;min-height:0}
+:root[data-details-panel="closed"] #shell{
+    grid-template-columns:var(--library-sidebar-width) minmax(0,1fr)!important
+}
+:root[data-details-panel="closed"] #shell>article{display:none!important}
+.library-view-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:none}
+.library-details-toggle{width:32px;height:30px;display:grid;place-items:center;padding:5px!important;flex:none;border-radius:5px!important;color:var(--muted)!important}
+.library-details-toggle svg{width:19px;height:19px;display:block}
+.library-details-toggle.on{color:var(--champagne)!important;border-color:var(--champagne)!important}
+
+/* Global suite theme can be switched without leaving Music Library. */
+header .library-theme-toggle{width:37px;height:37px;display:grid;place-items:center;flex:none;padding:7px!important;color:var(--champagne)!important}
+header .library-theme-toggle svg{width:21px;height:21px;display:block}
+/* Prevent Petrol-era inline accents from leaking into the light palette. */
+:root[data-carbon-theme="light"] header input::placeholder{color:var(--muted)}
+:root[data-carbon-theme="light"] .detailrow .tag,
+:root[data-carbon-theme="light"] .actions button:not(.gold){background:var(--surface)!important;border-color:var(--line)!important;color:var(--text-color)!important}
+:root[data-carbon-theme="light"] .detailrow :is(span,label),
+:root[data-carbon-theme="light"] .notes-label{color:var(--text-color)}
+:root[data-carbon-theme="light"] #lists summary,
+:root[data-carbon-theme="light"] .detailrow button[title*="stelle"]{color:var(--champagne)!important}
+:root[data-carbon-theme="light"] :is(header,main,aside,article,footer,dialog){color:var(--text-color)}
+:root[data-carbon-theme="light"] .track-menu{box-shadow:0 6px 24px #26333b20}

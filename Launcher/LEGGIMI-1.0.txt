@@ -1,0 +1,30 @@
+AUDIOSTUDIO 1.0 PORTABLE
+Windows 10/11 x64
+
+Apri AudioStudio.exe per la Home.
+Player, Video Studio e Music Library hanno anche un avvio indipendente.
+La suite contiene sette strumenti: Music Library, Player, Video Studio,
+Audio Converter, Audio Normalizer, Release Organizer e Downloader (YouTube).
+AudioStudio Mix e AudioStudio DJ appartengono alla fase 2.
+
+Music Library viene inizializzata da zero. I dati dei collaudi originali
+non sono stati trasferiti e non sono stati cancellati dalla vecchia cartella.
+Le playlist predefinite dell'app rimangono disponibili.
+
+Copia sempre tutta la cartella, incluse .portable-build, Apps, Launcher,
+Engine, AudioStudioMusicLibrary e Dati-Collaudo-Music-Library.
+Quest'ultima e' la cartella dati della Library: non cancellarla dopo l'uso.
+Non spostare soltanto gli EXE.
+I brani esterni alla suite non vengono copiati: se cambi il percorso dei
+file musicali, puo' essere necessario ricollegarli nella libreria.
+I software esterni (Audacity, DJ.Studio, ecc.) non sono inclusi.
+I loro collegamenti possono essere aggiornati da Organizza nella Home.
+
+Sul nuovo PC puoi avviare i file Registra AudioStudio Player.cmd e
+Registra AudioStudio Video Studio.cmd per rendere i lettori selezionabili
+nelle app predefinite di Windows. Le associazioni sono specifiche del PC.
+Non aprire due sessioni Music Library sullo stesso catalogo.
+Il Downloader richiede Internet e contenuti scaricabili con autorizzazione.
+
+La release conserva i motori locali gia' preparati. Non richiede una nuova
+build GitHub o Prepare Portable. Gli eseguibili non sono firmati.

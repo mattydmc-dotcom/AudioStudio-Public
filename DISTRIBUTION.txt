@@ -1,0 +1,37 @@
+0.99.1 - candidato sorgente, non binario Windows validato.
+Build: Windows x64, Python 3.12 x64, Inno Setup 6 (per installer).
+Inserire in Engine i binari Windows x64 ffmpeg, ffprobe, ffplay, mp3gain,
+yt-dlp, fpcalc e relativi DLL, licenze e avvisi in Engine/LICENSES.
+Eseguire build_portable.bat; compilare installer.iss con Inno Setup.
+Il build richiede Internet per pip, l'app no salvo importazione online.
+Portable: estrarre tutto lo ZIP in una cartella scrivibile; non separare EXE e _internal.
+Installer: dati in LOCALAPPDATA/AudioStudio, senza privilegi amministrativi.
+Prima di aggiornare: backup Database e rename_history e preset; migrare manualmente
+il vecchio Database dalla cartella applicazione se necessario, senza sovrascrivere dati.
+Licenze: verificare gli esatti binari e le dipendenze, includere avvisi e sorgenti/offerte
+richieste dalle licenze applicabili (FFmpeg, MP3Gain, Chromaprint, yt-dlp, Python,
+NumPy, Mutagen, Tcl/Tk, tkinterdnd2, PyInstaller e dipendenze). Nessuna redistribuzione
+pubblica prima della verifica. Build non firmato: possibile avviso SmartScreen.
+Test Windows: avvio offline, diagnostica, drag/drop, MP3Gain, preascolto, export,
+rinomina/undo su copie, database persistente, installazione/disinstallazione.
+
+0.99.1: validate_engines.py controlla intestazioni PE, avvio dei comandi versione,
+ presenza avvisi e registra SHA-256 e versione dei motori. Non certifica licenze
+ né provenienza. Usare solo binari di provenienza verificata prima di eseguirli.
+Fonti da valutare: ffmpeg.org/download.html, github.com/yt-dlp/yt-dlp/releases,
+acoustid.org/chromaprint, mp3gain.sourceforge.net. Nessun download automatico.
+
+0.99.2 - Build CI manuale (GitHub Actions)
+Creare un repository privato, caricare il contenuto di questo ZIP alla radice
+(inclusa .github/workflows/windows-build.yml). Inserire Engine con binari verificati
+ e documentazione, rispettando licenze e limiti di dimensione GitHub. Non caricare
+musica, database, credenziali o file personali. In Actions selezionare Audio Studio
+Windows build > Run workflow. Verificare i log, scaricare l'artifact se riuscito.
+Controllare prima la quota gratuita Windows del proprio account; non abilitare spesa.
+Il workflow non scarica i motori audio, non pubblica release e non firma gli EXE.
+Il runner e le azioni non sono stati eseguiti in questo ambiente Linux.
+
+0.99.3 — inventario verificato e smoke test
+Prima del build creare engine-lock.json alla radice: {"files":{"ffmpeg.exe":{"sha256":"...","source":"URL e versione verificati"}, ...}}.
+Includere ogni file Engine (DLL, licenze incluse), eccetto engine-manifest.json generato dal build. Verificare gli hash contro fonti indipendenti affidabili; non usare hash inventati o generati da binari non verificati. Il controllo non autentica la fonte.
+Il build esegue AudioStudio.exe --smoke-test smoke-result.json prima di creare lo ZIP. Non verifica GUI, controller o riproduzione. Nessun binario incluso.

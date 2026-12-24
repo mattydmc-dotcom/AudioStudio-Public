@@ -1,0 +1,183 @@
+name: AudioStudio 1.0 Portable - Windows x64
+on:
+  push:
+    branches: ['main']
+    paths: ['.github/workflows/full-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: audiostudio-full-package-1-0
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mattydmc-dotcom/AudioStudio-Music-Library-Public
+          ref: cc73746d56cf09666eaf41613e6104019d3c9602
+          path: _src/library
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mattydmc-dotcom/Video-Studio-Public
+          ref: a6d1ff22986365165845003428e93b38f7427723
+          path: _src/video
+          persist-credentials: false
+      - name: Prepare standalone Python and pinned application sources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = Join-Path $PWD 'dist\AudioStudio-1.0'
+          New-Item -ItemType Directory -Force $bundle | Out-Null
+          Copy-Item Launcher (Join-Path $bundle 'Launcher') -Recurse
+          New-Item -ItemType Directory -Force (Join-Path $bundle 'Apps') | Out-Null
+          Copy-Item '_src\library' (Join-Path $bundle 'Apps\MusicLibrary') -Recurse
+          Copy-Item 'packaging\player-baseline' (Join-Path $bundle 'Apps\Player') -Recurse
+          foreach ($dir in @('Apps\MusicLibrary\.git','Apps\MusicLibrary\.github','Apps\MusicLibrary\.gitignore')) {
+            Remove-Item (Join-Path $bundle $dir) -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          $nuget = Join-Path $env:RUNNER_TEMP 'python-runtime.zip'
+          curl.exe -fL --retry 3 'https://www.nuget.org/api/v2/package/python/3.12.10' -o $nuget
+          if ($LASTEXITCODE -ne 0) { throw 'Python NuGet download failed' }
+          $runtime = Join-Path $bundle '.portable-build\python'
+          Expand-Archive $nuget $runtime
+          $py = Join-Path $runtime 'tools\python.exe'
+          if (!(Test-Path $py)) { throw 'Python tools executable missing' }
+          & $py -m pip --version
+          if ($LASTEXITCODE -ne 0) {
+            & $py -m ensurepip --upgrade
+            if ($LASTEXITCODE -ne 0) { throw 'pip initialization failed' }
+          }
+          & $py -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: -r (Join-Path $bundle 'Apps\MusicLibrary\requirements.txt') mutagen==1.47.0 imageio-ffmpeg==0.6.0
+          if ($LASTEXITCODE -ne 0) { throw 'Runtime dependencies failed' }
+          & $py -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'Runtime dependency mismatch' }
+          & $py -I (Join-Path $bundle 'Launcher\home.py') --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Home self-test failed' }
+          & $py -I (Join-Path $bundle 'Launcher\prepare_full.py')
+          if ($LASTEXITCODE -ne 0) { throw 'Native launcher generation failed' }
+          Copy-Item (Join-Path $bundle 'video-brand.ico') '_src\video\assets\brand-v1.ico'
+          Copy-Item (Join-Path $bundle 'video-brand.png') '_src\video\assets\brand-v1.png'
+          Remove-Item (Join-Path $bundle 'video-brand.ico'),(Join-Path $bundle 'video-brand.png')
+          @'
+          import shutil,sys
+          from pathlib import Path
+          src=Path(__file__).resolve().parent
+          shutil.copy2(src/'brand-v1.ico',sys.argv[1])
+          shutil.copy2(src/'brand-v1.png',sys.argv[1]+'.png')
+          '@ | Set-Content '_src\video\assets\make_icon.py' -Encoding utf8
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-ffmpeg
+      - name: Compile approved Video Studio and assemble shared native engines
+        shell: msys2 {0}
+        run: |
+          set -e
+          cmake -S _src/video -B _src/video/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVIDEOSTUDIO_QUICK=ON
+          cmake --build _src/video/build --target VideoStudioQuick --parallel 2
+          python Launcher/deploy_video.py 'dist/AudioStudio-1.0/Engine' "$(cygpath -w /ucrt64)" '_src/video/build/VideoStudioQuick.exe'
+      - name: Include self-contained authorized-download tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $engine = Join-Path $PWD 'dist\AudioStudio-1.0\Engine'
+          curl.exe -fL --retry 3 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' -o (Join-Path $engine 'yt-dlp.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'yt-dlp download failed' }
+          $deno = Join-Path $env:RUNNER_TEMP 'deno.zip'
+          curl.exe -fL --retry 3 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -o $deno
+          if ($LASTEXITCODE -ne 0) { throw 'Deno download failed' }
+          Expand-Archive $deno (Join-Path $env:RUNNER_TEMP 'deno-runtime')
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'deno-runtime\deno.exe') $engine
+          Get-FileHash (Join-Path $engine 'yt-dlp.exe'),(Join-Path $engine 'deno.exe') -Algorithm SHA256 | Format-List | Out-File (Join-Path $engine 'DOWNLOAD-TOOLS-SHA256.txt')
+          curl.exe -fL --retry 2 'https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/LICENSE' -o (Join-Path $engine 'yt-dlp-LICENSE.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'yt-dlp license download failed' }
+          curl.exe -fL --retry 2 'https://raw.githubusercontent.com/denoland/deno/main/LICENSE.md' -o (Join-Path $engine 'deno-LICENSE.md')
+          if ($LASTEXITCODE -ne 0) { throw 'Deno license download failed' }
+      - name: Test relocated Windows bundle and empty catalog
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = Join-Path $env:RUNNER_TEMP 'AudioStudio portable relocation test'
+          Copy-Item 'dist\AudioStudio-1.0' $target -Recurse
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          foreach ($name in @('QT_PLUGIN_PATH','QML2_IMPORT_PATH','QML_IMPORT_PATH','QT_QUICK_CONTROLS_STYLE','PYTHONHOME','PYTHONPATH')) {
+            Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+          }
+          $env:QT_QUICK_BACKEND = 'software'
+          $py = Join-Path $target '.portable-build\python\tools\python.exe'
+          & $py -I (Join-Path $target 'Launcher\smoke_full.py')
+          if ($LASTEXITCODE -ne 0) { throw 'AudioStudio portable smoke failed' }
+          $video = Join-Path $target 'Engine\VideoStudio.exe'
+          $fixture = Join-Path $env:RUNNER_TEMP 'audiostudio-silent-fixture.mp4'
+          & (Join-Path $target 'Engine\ffmpeg.exe') -y -f lavfi -i 'testsrc2=size=480x270:rate=25' -t 10 -an -c:v mpeg4 $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Silent video fixture failed' }
+          $p = Start-Process -FilePath $video -ArgumentList @(('"' + $fixture + '"'), '--verify-shell-open') -WorkingDirectory (Split-Path $video) -PassThru
+          if (-not $p.WaitForExit(45000)) { $p.Kill(); throw 'Video shell-open timeout' }
+          if ($p.ExitCode -ne 0) { throw "Video test failed: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($exe in @('AudioStudio.exe','AudioStudio Player.exe','AudioStudio Video Studio.exe','AudioStudio Music Library.exe','Engine\VideoStudio.exe')) {
+            $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Join-Path $target $exe))
+            if ($null -eq $icon) { throw "Icon missing: $exe" }
+            $icon.Dispose()
+          }
+      - name: Final package inventory and clean-data check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = Join-Path $PWD 'dist\AudioStudio-1.0'
+          $py = Join-Path $bundle '.portable-build\python\tools\python.exe'
+          & $py -m pip freeze | Out-File (Join-Path $bundle 'PYTHON-PACKAGES.txt') -Encoding utf8
+          if (Test-Path (Join-Path $bundle 'Dati-Collaudo-Music-Library\music_library\catalog.sqlite')) { throw 'Release catalog must be clean' }
+          Copy-Item 'Launcher\LEGGIMI-1.0.txt' (Join-Path $bundle 'LEGGIMI.txt')
+          @'
+          AudioStudio 1.0 - Windows x64, pacchetto completo.
+          Estrarre tutto lo ZIP, incluse le cartelle nascoste, e aprire AudioStudio.exe.
+          Nessuna installazione e nessun Prepare Portable. Music Library vuota.
+          Engine contiene Video Studio e i motori condivisi. Le quattro icone sono native.
+          Le associazioni Windows si registrano per utente tramite i due file Registra.
+          Non spostare soltanto gli EXE. I software esterni non sono inclusi.
+          Pacchetto di uso personale; librerie e licenze di terze parti incluse con i componenti.
+          '@ | Set-Content (Join-Path $bundle 'LEGGIMI.txt') -Encoding utf8
+          Get-ChildItem $bundle -Recurse -Force -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
+      - name: Create full ZIP and SHA256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $py = Join-Path $PWD 'dist\AudioStudio-1.0\.portable-build\python\tools\python.exe'
+          & $py -I -c "import shutil; shutil.make_archive('AudioStudio-1.0-Portable-Windows-x64','zip','dist','AudioStudio-1.0')"
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP creation failed' }
+          $zip = 'AudioStudio-1.0-Portable-Windows-x64.zip'
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content "$zip.sha256" -Encoding ascii
+      - name: Upload tested ZIP to maintainer-only draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'AudioStudio-1.0-Portable-Windows-x64.zip'
+          $tag = 'v1.0.0'
+          $existing = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existing -ne 'true') { throw 'Refusing to overwrite published release' }
+            gh release upload $tag $zip "$zip.sha256" --clobber
+          } else {
+            gh release create $tag $zip "$zip.sha256" --target "$env:GITHUB_SHA" --draft --title 'AudioStudio 1.0 Portable' --notes 'Windows x64. Clean music catalog. Maintainer-only test package pending final third-party redistribution review.'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release upload failed' }
