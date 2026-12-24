@@ -2,7 +2,7 @@ name: AudioStudio 1.0 Portable - Windows x64
 on:
   push:
     branches: ['main']
-    paths: ['.github/workflows/full-package.yml']
+    paths: ['.github/workflows/full-package.yml', 'Launcher/**', 'packaging/**']
   workflow_dispatch:
 permissions:
   contents: write

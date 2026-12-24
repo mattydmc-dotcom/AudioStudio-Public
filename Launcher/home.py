@@ -309,7 +309,7 @@ def self_test():
             self.assertEqual(filtered_groups(d["apps"],"does not exist"),[])
         def test_save_and_relocation(self):
             with tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp); base=root/"suite"; base.mkdir()
+                root=Path(tmp).resolve(); base=root/"suite"; base.mkdir()
                 p=base/"Programmi"/"Player.exe"; p.parent.mkdir(); p.write_bytes(b"test")
                 d=defaults(); d["apps"][1]["path"]=store_path(base,p); d["light"]=True
                 data=base/"Launcher"/"DATA"/"home.json"; save(data,d); self.assertEqual(load(data),d)
