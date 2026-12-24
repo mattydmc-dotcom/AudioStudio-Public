@@ -8,7 +8,7 @@ permissions:
   contents: write
 concurrency:
   group: audiostudio-patch-101
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   patch:
     runs-on: windows-2022

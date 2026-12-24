@@ -3,6 +3,7 @@ Chiudere tutte le app AudioStudio, estrarre questo piccolo ZIP in una cartella
 separata, eseguire Aggiorna-AudioStudio.cmd e selezionare la cartella contenente
 AudioStudio.exe. Non serve reinstallare niente. Il catalogo, i file audio, le
 playlist e le impostazioni non vengono toccati dall'aggiornamento.
+Music Library: la conferma di importazione non blocca piu la schermata.
 Music Library: clic destro > Rimuovi dalla libreria. La rimozione non cancella i
 file originali, ma elimina la voce e i suoi dati personali nel catalogo.
 Le cartelle monitorate non riaggiungono automaticamente i brani rimossi;
