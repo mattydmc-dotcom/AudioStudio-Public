@@ -1,0 +1,224 @@
+"""Presentation-only overlay for the approved episode-archives baseline."""
+import hashlib
+from pathlib import Path
+import json
+
+BASELINE = "cc73746d56cf09666eaf41613e6104019d3c9602"
+LIVE_SHA = "f92d7a6cf1e5cc4b38bcb69bf42535dcfb54bae2"
+
+def git_blob(data):
+    return hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
+
+def verified_live(source):
+    raw=(Path(source)/"web_desktop/music_library_live.js").read_bytes()
+    # Git source ZIP uses LF; accept Windows text conversion too.
+    raw=raw.replace(b"\r\n",b"\n")
+    if git_blob(raw)!=LIVE_SHA:
+        raise ValueError("Versione Music Library non compatibile. Seleziona il sorgente stable/episode-archives-2026-12-22.")
+    return raw.decode("utf-8")
+
+def replace_once(s,old,new):
+    if s.count(old)!=1:
+        raise ValueError("Punto di integrazione Music Library non riconosciuto.")
+    return s.replace(old,new,1)
+
+def allowed_methods(methods):
+    return frozenset(m for m in methods if (m=="library_web_cover" or not m.startswith(("discogs_","library_web_","library_ai_"))) and m not in {"library_import_ai_configure","library_enrichment_verify"})
+
+def carbon_live(s,css,light,font_data=""):
+    start=s.index('                tr.oncontextmenu = event => {')
+    end=s.index('                tr.onclick = async',start)
+    s=s[:start]+'''
+                tr.oncontextmenu = event => {
+                    event.preventDefault();
+                    if(!selection.has(track.id)){selection.clear();selection.add(track.id);selectionAnchor=i;}
+                    el("rows").querySelectorAll("tr").forEach((r,j)=>{r.classList.toggle("selected",selection.has(result.items[j].id));r.setAttribute("aria-selected",String(selection.has(result.items[j].id)));});
+                    const ids=[...selection];
+                    document.querySelector(".track-menu")?.dispatchEvent(new Event("dismiss"));
+                    const menu=document.createElement("div");menu.className="track-menu";menu.setAttribute("role","menu");
+                    const close=()=>{menu.remove();document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",key,true);window.removeEventListener("resize",close);};
+                    menu.addEventListener("dismiss",close,{once:true});
+                    const outside=e=>{if(!menu.contains(e.target))close();};
+                    const key=e=>{if(e.key==="Escape"){e.preventDefault();close();}};
+                    const add=(name,fn,disabled=false)=>{
+                        const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");b.textContent=name;b.disabled=disabled;
+                        b.onclick=async()=>{close();try{await fn();}catch(e){el("count").textContent=e.message;}};
+                        menu.append(b);
+                    };
+                    const changes=async v=>{await api.library_update_metadata(ids,v);await refresh(track.id);};
+                    const tags=async (tag,enabled)=>{await api.library_set_tag(ids,tag,enabled);await refresh(track.id);};
+                    add("Riproduci",()=>playTrack(track),!track.available);
+                    add("Analizza selezione",()=>libraryScanDialog(ids));
+                    add("Ricalcola BPM e tonalità",()=>audioAnalysisDialog(ids),!track.available);
+                    add("Modifica metadati…",()=>editTrackMetadata(ids,track));
+                    add("Associa copertina locale…",async()=>{await api.library_web_cover(track.id);await refresh(track.id);},ids.length!==1);
+                    menu.append(document.createElement("hr"));
+                    add("Rimuovi dalla libreria…",async()=>{
+                        if(!confirm("Rimuovere "+ids.length+" brani dalla libreria e dalle playlist? I file audio originali non verranno cancellati. I metadati personali del catalogo saranno rimossi. Una nuova importazione manuale potrà aggiungerli di nuovo."))return;
+                        if(playbackBusy||advancing)throw Error("Attendi il completamento del cambio brano e riprova.");
+                        if(ids.includes(playbackId)){
+                            ++playbackSerial;
+                            await api.library_playback_stop();
+                            playbackId=null;playbackDuration=0;seekable=false;endedHandled=true;
+                            el("title").textContent="";el("artist").textContent="";el("thumb").removeAttribute("src");drawWave([]);
+                            el("play").disabled=true;
+                            if(timeLabel)timeLabel.textContent="–:– / –:–";
+                        }
+                        await api.library_manage("remove_tracks",[ids]);
+                        queue=queue.filter(t=>!ids.includes(t.id));queueContext=null;queueOffset=0;queueTotal=queue.length;
+                        queueIndex=queue.findIndex(t=>t.id===playbackId);shuffleReady=false;updateQueueControls();
+                        offset=0;await refreshFilterOptions();await refresh();await reloadManualPlaylists();
+                        el("count").textContent=ids.length+" brani rimossi · File originali conservati";
+                    });
+                    menu.append(document.createElement("hr"));
+                    add("Aggiungi ai preferiti",()=>changes({favorite:true}));
+                    add("Rimuovi dai preferiti",()=>changes({favorite:false}));
+                    for(const tag of ["revelation","timeless"])for(const enabled of [true,false])
+                        add((enabled?"Assegna ":"Rimuovi ")+(tag==="revelation"?"Revelation":"Timeless"),()=>tags(tag,enabled));
+                    const rating=document.createElement("div");rating.className="menu-rating";rating.textContent="Valutazione";
+                    for(let n=0;n<=5;n++){const b=document.createElement("button");b.textContent=n===0?"×":"★".repeat(n);b.title=n===0?"Azzera":n+" stelle";b.onclick=async()=>{close();try{await changes({rating:n});}catch(e){el("count").textContent=e.message;}};rating.append(b);}menu.append(rating);
+                    document.body.append(menu);menu.style.left=Math.max(4,Math.min(event.clientX,innerWidth-menu.offsetWidth-4))+"px";menu.style.top=Math.max(4,Math.min(event.clientY,innerHeight-menu.offsetHeight-4))+"px";
+                    document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",key,true);window.addEventListener("resize",close);menu.querySelector("button:not(:disabled)")?.focus();
+                };
+'''+s[end:]
+    for line in ['command("Cerca metadati su Discogs",()=>discogsLookup(track.id));','command("Ricerca metadati sul web",()=>webLookup(track.id));','command("Cerca su Beatport",()=>api.library_web_search(track.id,"beatport"));','command("Cerca su Traxsource",()=>api.library_web_search(track.id,"traxsource"));','command("Ripristina metadati online",()=>discogsReset(track.id));']:
+        s=replace_once(s,line,"")
+    s=replace_once(s,'if(!visualRunning){dialog.close();webLookup(item.id);}','if(!visualRunning){visualBatch([item]);}')
+    start=s.index('    function renderEnrichment(state){')
+    end=s.index('    async function pollEnrichment()',start)
+    s=s[:start]+'''
+    function renderEnrichment(state){
+        enrichmentState=state;
+        const label=state.paused?"In pausa":state.current?"Analisi locale in corso · "+state.current.title:"In attesa di nuovi brani";
+        enrichmentButton.textContent=label;
+        const d=document.querySelector('[data-library-dialog="discogs"]');
+        if(d){
+            d.querySelector("[data-enrichment-status]").textContent=label;
+            d.querySelector("[data-pause-toggle]").textContent=state.paused?"Riprendi":"Metti in pausa";
+        }
+    }
+'''+s[end:]
+    start=s.index('    function discogsSettings(){')
+    end=s.index('    // The static design groups',start)
+    s=s[:start]+'''
+    function discogsSettings(){
+        const d=document.createElement("dialog");d.dataset.libraryDialog="discogs";
+        const title=document.createElement("h3");title.textContent="Analisi e metadati";
+        const help=document.createElement("p");help.textContent="Copertine locali, BPM e tonalità locali. Per i dati mancanti Analizza consulta Beatport e richiede conferma.";
+        const status=document.createElement("p");status.dataset.enrichmentStatus="";
+        const pause=document.createElement("button");pause.dataset.pauseToggle="";pause.textContent="Metti in pausa";
+        pause.onclick=async()=>{try{renderEnrichment(await api.library_enrichment_configure(!enrichmentState?.paused,null,false,null,null));}catch(e){status.textContent=e.message;}};
+        const retry=document.createElement("button");retry.textContent="Riprova dati mancanti";retry.onclick=()=>{d.close();libraryScanDialog();};
+        const close=document.createElement("button");close.textContent="Chiudi";close.onclick=()=>d.close();
+        d.append(title,help,status,pause,retry,close);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();if(enrichmentState)renderEnrichment(enrichmentState);else pollEnrichment();
+    }
+'''+s[end:]
+    s=replace_once(s,"releases.size < 7","releases.size < 5")
+    # The static preview contains a decorative heart and legacy span handlers.
+    # Retain the five actual controls and wire them to the existing native player.
+    icons = {
+        "play": '<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>',
+        "pause": '<path d="M9 5v14M15 5v14" stroke-width="2.6"/>',
+        "prev": '<path d="M5 5v14"/><path d="M18 5L7 12l11 7z" fill="currentColor" stroke="none"/>',
+        "next": '<path d="M19 5v14"/><path d="M6 5l11 7-11 7z" fill="currentColor" stroke="none"/>',
+        "shuffle": '<path d="M3 6h2c3.5 0 5 5 8 9 2 3 3.5 3 6 3h2m-4-4 4 4-4 4M3 18h2c2.4 0 4-2.5 5.2-4.1M13 8c2-2 3.6-2 6-2h2m-4-4 4 4-4 4"/>',
+        "repeat": '<path d="M20 7H7a4 4 0 0 0-4 4m13-8 4 4-4 4M4 17h13a4 4 0 0 0 4-4m-13 8-4-4 4-4"/>',
+        "volume": '<path d="M3 9h4l5-4v14l-5-4H3zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+        "home": '<path d="M3 10.5 12 3l9 7.5M5 9v12h14V9M9 21v-7h6v7"/>',
+        "details": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+        "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+        "moon": '<path d="M20.9 14.2A9 9 0 0 1 9.8 3.1a9 9 0 1 0 11.1 11.1z"/>',
+        # Original Fragmentation mark, adapted only in scale and stroke for the sidebar.
+        "fragmentation": '<g transform="translate(12 12) scale(.205)" stroke-width="6.3" stroke-linecap="butt"><circle r="45" stroke-dasharray="73 15 92 20 64 19"/><path d="M-34 -28 L28 34 M-44 -5 L8 47 M-8 -44 L43 7" stroke-dasharray="32 9 23 10"/></g>',
+        "dj-set": '<path d="M4.5 3v5.5m0 4v8.5M12 3v11.5m0 4v2.5M19.5 3v7.5m0 4v6.5"/><circle cx="4.5" cy="10.5" r="2"/><circle cx="12" cy="16.5" r="2"/><circle cx="19.5" cy="12.5" r="2"/>',
+        "revelation": '<path d="M12 3 22 20H2Z"/>',
+        "timeless": '<path d="M12 12c-2.7-3.1-4-5-6.1-5a5 5 0 1 0 0 10c2.1 0 3.4-1.9 6.1-5s4-5 6.1-5a5 5 0 1 1 0 10c-2.1 0-3.4-1.9-6.1-5Z"/>',
+        "radio": '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6M5 4a8 8 0 0 0-2 5m16-5a8 8 0 0 1 2 5"/>',
+    }
+    icon_source = """
+const carbonGlyphs=GLYPHS;
+function carbonGlyph(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+carbonGlyphs[name]+'</svg>';}
+function setCarbonGlyph(button,name){if(button&&button.dataset.glyph!==name){button.innerHTML=carbonGlyph(name);button.dataset.glyph=name;}}
+function installSidebarGlyphs(list){
+    const marks={"fragmentation":"fragmentation","dj set":"dj-set","radio shows":"radio","revelation":"revelation","timeless":"timeless"};
+    for(const button of list.querySelectorAll("button")){
+        const label=(button.querySelector(":scope > span")||button).textContent.trim().toLowerCase();
+        if(!Object.prototype.hasOwnProperty.call(marks,label))continue;
+        const mark=marks[label];
+        const old=button.querySelector("svg");
+        if(old)old.outerHTML=carbonGlyph(mark);
+        else{
+            const span=document.createElement("span");
+            span.innerHTML=carbonGlyph(mark);
+            // Preserve text, counters, state and all event handlers of the original button.
+            for(const node of [...button.childNodes])if(node.nodeType===3)span.append(node);
+            button.prepend(span);
+        }
+        button.dataset.brandIcon=mark;
+    }
+}
+function installThemeToggle(header){
+    const button=document.createElement("button");
+    button.type="button";button.className="library-theme-toggle";
+    const sync=()=>{
+        const isLight=document.documentElement.dataset.carbonTheme==="light";
+        setCarbonGlyph(button,isLight?"moon":"sun");
+        button.title=isLight?"Tema scuro":"Tema chiaro";
+        button.setAttribute("aria-label",button.title);
+    };
+    button.onclick=()=>window.audioSuiteToggleTheme?.();
+    header.append(button);sync();
+    new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:["data-carbon-theme"]});
+}
+function installDetailsToggle(container){
+    const panel=document.querySelector("#shell > article");
+    if(!panel)return;
+    panel.id="library-details-panel";
+    const toggle=document.createElement("button");
+    toggle.type="button";toggle.className="library-details-toggle";
+    toggle.innerHTML=carbonGlyph("details");
+    toggle.setAttribute("aria-controls",panel.id);
+    // Precision starts with the inspector closed, as in the original UI.
+    // Hybrid and Immersive preserve their existing defaults and user choice.
+    const states={precision:false,immersive:true,hybrid:true};
+    const mode=()=>["precision","immersive","hybrid"].find(m=>document.body.classList.contains(m))||"hybrid";
+    const sync=()=>{
+        const visible=states[mode()];
+        document.documentElement.dataset.detailsPanel=visible?"open":"closed";
+        toggle.setAttribute("aria-expanded",String(visible));
+        toggle.classList.toggle("on",visible);
+        toggle.title=visible?"Nascondi pannello dettagli":"Mostra pannello dettagli";
+        toggle.setAttribute("aria-label",toggle.title);
+    };
+    toggle.onclick=()=>{const m=mode();states[m]=!states[m];sync();};
+    container.append(toggle);
+    sync();
+    new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});
+}
+function prepareCarbonPlayer(){
+    const foot=document.querySelector("footer");
+    foot.querySelector(':scope > button[title="Preferiti"]')?.remove();
+    const labels={shuffle:"Riproduzione casuale",prev:"Brano precedente",play:"Riproduci / Pausa",next:"Brano successivo",repeat:"Ripeti coda"};
+    for(const [id,label] of Object.entries(labels)){
+        const button=document.getElementById(id);
+        if(button){setCarbonGlyph(button,id);button.title=label;button.setAttribute("aria-label",label);}
+    }
+    const volume=foot.querySelector(".volume");
+    const symbol=volume?.querySelector("svg");
+    if(symbol)symbol.outerHTML=carbonGlyph("volume");
+    volume?.querySelector("input")?.setAttribute("aria-label","Volume");
+}
+""".replace("GLYPHS",json.dumps(icons))
+    s=icon_source+s
+    s=replace_once(s,'    function episodeArchive(kind){','    installSidebarGlyphs(el("lists"));\n    function episodeArchive(kind){')
+    s=replace_once(s,'    // Drop the standalone mock data before the asynchronous native bridge starts.','    prepareCarbonPlayer();\n    // Drop the standalone mock data before the asynchronous native bridge starts.')
+    s=replace_once(s,'el("play").textContent=state.playing||state.pending?"Ⅱ":"▶";','setCarbonGlyph(el("play"),state.playing||state.pending?"pause":"play");')
+    s=replace_once(s,'const repeatControl=[...document.querySelectorAll("footer > span")].find(x=>x.textContent.trim()==="↻");','const repeatControl=el("repeat");\n    const shuffleControl=el("shuffle");')
+    s=replace_once(s,'if(repeatControl)repeatControl.title="Ripeti coda · Shuffle "+(shuffle?"attivo":"disattivo")+" (clic destro)";','if(shuffleControl){shuffleControl.setAttribute("aria-pressed",String(shuffle));shuffleControl.classList.toggle("on",shuffle);}')
+    s=replace_once(s,'repeatControl.onclick=()=>{repeat=!repeat;repeatControl.setAttribute("aria-pressed",String(repeat));repeatControl.style.color=repeat?"#D4AA70":"";updateQueueControls();};','repeatControl.disabled=false;repeatControl.onclick=()=>{repeat=!repeat;repeatControl.setAttribute("aria-pressed",String(repeat));repeatControl.classList.toggle("on",repeat);updateQueueControls();};')
+    s=replace_once(s,'        repeatControl.oncontextmenu=e=>{e.preventDefault();shuffleToggle();};\n        repeatControl.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();repeatControl.click();}};','')
+    s=replace_once(s,'    el("play").onclick=async()=>{try{renderPlayback(await api.library_playback_toggle());}catch(e){el("count").textContent=e.message;}};','    if(shuffleControl){shuffleControl.disabled=false;shuffleControl.setAttribute("aria-pressed","false");shuffleControl.onclick=shuffleToggle;}\n    updateQueueControls();\n    el("play").onclick=async()=>{try{renderPlayback(await api.library_playback_toggle());}catch(e){el("count").textContent=e.message;}};')
+    # A document-level palette flag survives mode switches and Home navigation.
+    styling = ("@font-face{font-family:Jost;src:url(data:font/ttf;base64,"+font_data+") format('truetype');}" if font_data else "")+css
+    s+= "\n;(()=>{const style=document.createElement('style');style.textContent="+json.dumps(styling)+";document.head.append(style);document.documentElement.dataset.carbonTheme="+json.dumps("light" if light else "dark")+";const h=document.querySelector('header');const home=document.createElement('button');home.className='suite-home';home.innerHTML=carbonGlyph('home');home.title='Torna alla Home';home.setAttribute('aria-label','Torna alla Home');home.onclick=()=>window.audioSuiteHome?.();h.querySelector('.brand').after(home);installThemeToggle(h);const modes=h.querySelector('.modes');const main=document.querySelector('#shell main');if(modes&&main){const r=document.createElement('div');r.className='library-heading';const t=document.createElement('span');t.textContent='Libreria';const controls=document.createElement('div');controls.className='library-view-controls';controls.append(modes);r.append(t,controls);main.prepend(r);installDetailsToggle(controls);}})();"
+    return s

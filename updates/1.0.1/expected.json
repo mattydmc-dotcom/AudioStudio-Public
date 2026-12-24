@@ -1,0 +1,9 @@
+{
+  "Launcher/player_host.py": "02b3f3562eb9f314aef0acaee8899b3b6c3336db",
+  "Launcher/build_launchers.py": "d6f11c6de53ffeff20d026822c80cea3beeb1e4a",
+  "Launcher/library_patch.py": "2fd9665591f4ca2974bb5d8baa5232dc464c0fb5",
+  "Apps/MusicLibrary/music_library/catalog_management.py": "b097daa2a7bb2e56b0d39f1ddd5cd270dbfbba96",
+  "Apps/MusicLibrary/music_library/importer.py": "0a112cdfc4076c78b3f32eace255354b8b438442",
+  "Apps/MusicLibrary/music_library/monitored_folders.py": "ba458e7418f60dd31b437eb433343d5f63b0cd72",
+  "Apps/MusicLibrary/web_desktop/qt_backend.py": "55cc73b2516f2856a15e58c5b04fc47eb67dc37f"
+}

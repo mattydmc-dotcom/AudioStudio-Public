@@ -1,0 +1,72 @@
+name: AudioStudio 1.0.1 - Aggiornamento rapido
+on:
+  push:
+    branches: [main]
+    paths: ['updates/1.0.1/**', '.github/workflows/patch-101.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: audiostudio-patch-101
+  cancel-in-progress: false
+jobs:
+  patch:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mattydmc-dotcom/AudioStudio-Music-Library-Public
+          ref: cc73746d56cf09666eaf41613e6104019d3c9602
+          path: _src/library
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r _src/library/requirements.txt
+      - name: Test catalog removal, monitoring and existing playlist functionality
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item '_src/library' test-library -Recurse
+          Copy-Item 'updates/1.0.1/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.1/Apps/MusicLibrary/web_desktop/qt_backend.py' 'test-library/web_desktop'
+          Copy-Item 'updates/1.0.1/tests/test_remove_tracks.py' 'test-library'
+          Push-Location test-library
+          python -m unittest -v test_remove_tracks music_library.test_catalog_management music_library.test_importer music_library.test_monitored_folders music_library.test_playlists music_library.test_catalog_backup
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog tests failed' }
+          Pop-Location
+          python -c "import sys,pathlib; sys.path.insert(0,'updates/1.0.1/Launcher'); from library_patch import carbon_live,verified_live; pathlib.Path('patched.js').write_text(carbon_live(verified_live('_src/library'),'',False),encoding='utf-8')"
+          if ($LASTEXITCODE -ne 0) { throw 'Overlay test failed' }
+          node --check patched.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
+          python -m compileall -q updates/1.0.1
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed' }
+      - name: Build native Player launcher and test patch install on a throwaway folder
+        shell: pwsh
+        run: |
+          python updates/1.0.1/build_patch.py
+          if ($LASTEXITCODE -ne 0) { throw 'Patch build failed' }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path 'dist/AudioStudio-1.0.1-Aggiornamento/AudioStudio Player.exe').Path)
+          if ($null -eq $icon) { throw 'Player icon missing' }
+          $icon.Dispose()
+      - name: Upload small patch to draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = 'dist/AudioStudio-1.0.1-Aggiornamento.zip'
+          $tag = 'v1.0.1-patch'
+          $existing = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existing -ne 'true') { throw 'Refusing to overwrite published release' }
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --target "$env:GITHUB_SHA" --draft --title 'AudioStudio 1.0.1 - Aggiornamento rapido' --notes 'Rimozione brani dal catalogo senza cancellare i file. Correzione foreground Player. Chiudere tutte le app, estrarre lo ZIP e avviare Aggiorna-AudioStudio.cmd.'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release upload failed' }

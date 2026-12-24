@@ -1,0 +1,13 @@
+AudioStudio 1.0 - Aggiornamento 1.0.1
+Chiudere tutte le app AudioStudio, estrarre questo piccolo ZIP in una cartella
+separata, eseguire Aggiorna-AudioStudio.cmd e selezionare la cartella contenente
+AudioStudio.exe. Non serve reinstallare niente. Il catalogo, i file audio, le
+playlist e le impostazioni non vengono toccati dall'aggiornamento.
+Music Library: clic destro > Rimuovi dalla libreria. La rimozione non cancella i
+file originali, ma elimina la voce e i suoi dati personali nel catalogo.
+Le cartelle monitorate non riaggiungono automaticamente i brani rimossi;
+una nuova importazione manuale del file o della cartella li puo riaggiungere.
+Player: nuovo tentativo di attivazione alla ricezione di un file da Explorer,
+con passaggio di autorizzazione foreground e ripristino dello z-order.
+Il pulsante sempre in primo piano conserva il suo comportamento precedente.
+Il backup contiene soltanto i file applicativi sostituiti.
