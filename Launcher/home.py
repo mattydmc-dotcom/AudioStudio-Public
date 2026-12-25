@@ -155,6 +155,7 @@ DEFAULTS = [
     ("player", "Player", GROUPS[0], "#A4C5B0"),
     ("video", "Video Studio", GROUPS[0], "#B0BAC6"),
     ("converter", "Audio Converter", GROUPS[1], "#8EAFCB"),
+    ("video_converter", "Video Converter", GROUPS[1], "#BECA91"),
     ("normalizer", "Audio Normalizer", GROUPS[1], "#C9978B"),
     ("release", "Release Organizer", GROUPS[1], "#C48188"),
     ("downloader", "Downloader", GROUPS[1], "#B4AED0"),
@@ -165,7 +166,7 @@ DEFAULTS = [
 # chromatic, higher-contrast variants rather than darkening the pastel RGB.
 LIGHT_ACCENTS = {
     "library": "#98631B", "player": "#26784E", "video": "#5C7189",
-    "converter": "#246AA9", "normalizer": "#B65138", "release": "#A63B54",
+    "converter": "#246AA9", "video_converter": "#64752F", "normalizer": "#B65138", "release": "#A63B54",
     "downloader": "#7445AC", "mix": "#505BB0", "dj": "#087B80",
     "audacity": "#626E7B", "djstudio": "#626E7B",
 }
@@ -215,7 +216,7 @@ def apply_native_titlebar(hwnd, dark, palette):
 
 
 def defaults():
-    return {"version":1,"light":False,"apps":[{"id":i,"name":n,"group":g,"color":c,"path":""} for i,n,g,c in DEFAULTS]}
+    return {"version":1,"light":False,"video_converter_added":True,"apps":[{"id":i,"name":n,"group":g,"color":c,"path":""} for i,n,g,c in DEFAULTS]}
 
 def load(path):
     if not path.exists(): return defaults()
@@ -231,6 +232,14 @@ def load(path):
         if len(a["color"])!=7 or a["color"][0]!="#" or any(k not in "0123456789abcdefABCDEF" for k in a["color"][1:]):
             raise ValueError("Colore Home non valido.")
         ids.add(a["id"])
+    # Add only the new built-in to an existing home, without replacing user order,
+    # links, custom cards, preferences or previously removed cards.
+    if not obj.get("video_converter_added",False):
+        if "video_converter" not in ids:
+            row=next(a for a in defaults()["apps"] if a["id"]=="video_converter")
+            position=next((i+1 for i,a in enumerate(obj["apps"]) if a["id"]=="converter"),len(obj["apps"]))
+            obj["apps"].insert(position,row)
+        obj["video_converter_added"]=True
     from portable_paths import absolute
     for key in ("library_source","player_source"):
         if isinstance(obj.get(key),str):obj[key]=absolute(obj[key],path.parent.parent.parent)
@@ -302,8 +311,8 @@ def self_test():
     from unittest.mock import patch
     class Test(unittest.TestCase):
         def test_defaults(self):
-            d=defaults(); self.assertEqual(len(d["apps"]),9)
-            self.assertEqual(len({a["id"] for a in d["apps"]}),9)
+            d=defaults(); self.assertEqual(len(d["apps"]),10)
+            self.assertEqual(len({a["id"] for a in d["apps"]}),10)
             self.assertNotIn("editor",{a["id"] for a in d["apps"]})
             self.assertEqual(len(filtered_groups(d["apps"],"Downloader")),1)
             self.assertEqual(filtered_groups(d["apps"],"does not exist"),[])
@@ -391,7 +400,7 @@ def main():
     LIGHT={"bg":"#F1F3F4","surface":"#FFFFFF","line":"#CCD4D8","text":"#27343B","muted":"#576B72","accent":"#38676D","on":"#FFFFFF"}
     palette=DARK
 
-    glyphs={'logo': 'M3 11v10M9 5v22M15 1v30M21 7v18M27 12v8', 'home': 'M3 15 16 4l13 11M6 13v15h20V13M12 28V18h8v10', 'library': 'M7 3h18M10 0h12M3 7h26v21H3z M17 12v10m0-10 7-2v10 M17 22a3 3 0 1 1-6 0 3 3 0 0 1 6 0M24 20a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'player': 'M30 16a14 14 0 1 1-28 0 14 14 0 0 1 28 0zM13 9l10 7-10 7z', 'video': 'M3 13h26v16H3zM3 9 29 2l1 5-26 7zM9 8l5 4M19 5l5 4M13 17l8 5-8 5z', 'converter': 'M28 11A13 13 0 0 0 5 7L3 11m0-7v7h7M4 21a13 13 0 0 0 23 4l2-4m0 7v-7h-7', 'normalizer': 'M3 11v10M9 5v22M15 1v30M21 7v18M27 12v8', 'release': 'M2 5h10l4 4h14v18H2z', 'downloader': 'M16 2v19M9 14l7 7 7-7M3 23v6h26v-6', 'mix': 'M5 2v6m0 7v15M16 2v17m0 7v4M27 2v10m0 7v11M8 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 22a3 3 0 1 1-6 0 3 3 0 0 1 6 0M30 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'dj': 'M3 16a13 13 0 0 1 26 0M3 15h7v13H3zM22 15h7v13h-7z', 'djstudio': 'M29 16a13 13 0 1 1-26 0 13 13 0 0 1 26 0zM20 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM23 9l7-7', 'search': 'M22 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM20 20l9 9', 'sun': 'M21 16a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM16 2v5m0 18v5M2 16h5m18 0h5M6 6l4 4m12 12 4 4M6 26l4-4M22 10l4-4', 'gear': 'M13 2h6l1 5 4 2 5-1 3 5-4 3v4l4 3-3 5-5-1-4 2-1 3h-6l-1-3-4-2-5 1-3-5 4-3v-4l-4-3 3-5 5 1 4-2zM21 17a5 5 0 1 1-10 0 5 5 0 0 1 10 0z', 'plus': 'M16 5v22M5 16h22', 'organize': 'M4 8h24M4 16h24M4 24h24M10 4v8M22 12v8M14 20v8', 'external': 'M9 7h16v16M25 7 7 25', 'audacity': 'M3 16a13 13 0 0 1 26 0M3 15h7v13H3zM22 15h7v13h-7z', 'custom': 'M4 5h24v22H4zM10 11h12M10 17h12'}
+    glyphs={'logo': 'M3 11v10M9 5v22M15 1v30M21 7v18M27 12v8', 'home': 'M3 15 16 4l13 11M6 13v15h20V13M12 28V18h8v10', 'library': 'M7 3h18M10 0h12M3 7h26v21H3z M17 12v10m0-10 7-2v10 M17 22a3 3 0 1 1-6 0 3 3 0 0 1 6 0M24 20a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'player': 'M30 16a14 14 0 1 1-28 0 14 14 0 0 1 28 0zM13 9l10 7-10 7z', 'video': 'M3 13h26v16H3zM3 9 29 2l1 5-26 7zM9 8l5 4M19 5l5 4M13 17l8 5-8 5z', 'converter': 'M28 11A13 13 0 0 0 5 7L3 11m0-7v7h7M4 21a13 13 0 0 0 23 4l2-4m0 7v-7h-7', 'video_converter': 'M4 13h24v13H4zM13 16l7 3.5-7 3.5zM28 9A13 13 0 0 0 5 5L3 9m0-7v7h7', 'normalizer': 'M3 11v10M9 5v22M15 1v30M21 7v18M27 12v8', 'release': 'M2 5h10l4 4h14v18H2z', 'downloader': 'M16 2v19M9 14l7 7 7-7M3 23v6h26v-6', 'mix': 'M5 2v6m0 7v15M16 2v17m0 7v4M27 2v10m0 7v11M8 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 22a3 3 0 1 1-6 0 3 3 0 0 1 6 0M30 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'dj': 'M3 16a13 13 0 0 1 26 0M3 15h7v13H3zM22 15h7v13h-7z', 'djstudio': 'M29 16a13 13 0 1 1-26 0 13 13 0 0 1 26 0zM20 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM23 9l7-7', 'search': 'M22 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM20 20l9 9', 'sun': 'M21 16a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM16 2v5m0 18v5M2 16h5m18 0h5M6 6l4 4m12 12 4 4M6 26l4-4M22 10l4-4', 'gear': 'M13 2h6l1 5 4 2 5-1 3 5-4 3v4l4 3-3 5-5-1-4 2-1 3h-6l-1-3-4-2-5 1-3-5 4-3v-4l-4-3 3-5 5 1 4-2zM21 17a5 5 0 1 1-10 0 5 5 0 0 1 10 0z', 'plus': 'M16 5v22M5 16h22', 'organize': 'M4 8h24M4 16h24M4 24h24M10 4v8M22 12v8M14 20v8', 'external': 'M9 7h16v16M25 7 7 25', 'audacity': 'M3 16a13 13 0 0 1 26 0M3 15h7v13H3zM22 15h7v13h-7z', 'custom': 'M4 5h24v22H4zM10 11h12M10 17h12'}
     glyphs["moon"]="M28 20A13 13 0 0 1 12 4a13 13 0 1 0 16 16z"
     icon_provider=QFileIconProvider()
     def paint_glyph(p,key,x,y,size,color):
@@ -422,7 +431,7 @@ def main():
         def __init__(self,a):
             super().__init__();self.a=a;self.setText(a["name"]);self.setAccessibleName(a["name"])
             self.setCursor(Qt.PointingHandCursor);self.setFixedSize(TILE_SIZE,TILE_SIZE)
-            self.setToolTip(a["path"] or "Seleziona il percorso del programma al primo avvio")
+            self.setToolTip("Apri Video Converter" if a["id"]=="video_converter" else a["path"] or "Seleziona il percorso del programma al primo avvio")
             self.original_icon=native_app_icon(a)
         def sizeHint(self):return QSize(TILE_SIZE,TILE_SIZE)
         def paintEvent(self,event):
@@ -482,7 +491,7 @@ def main():
         def __init__(self):
             super().__init__();self.setWindowTitle("AudioStudio 1.0");self.setWindowIcon(native_icon);self.resize(1536,930);self.setMinimumSize(640,510);self.cols=0
             self.selected_group=None;self.nav_buttons={};self.nav_signature=None
-            self.pages=QStackedWidget();self.pages.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Ignored);self.setCentralWidget(self.pages);self.library=None;self.player=None;self.converter=None;self.normalizer=None;self.release=None;self.downloader=None;self.player_return_geometry=None;self.player_layout_mode=None;self.home_page=QWidget();root=self.home_page;self.pages.addWidget(root);root.setObjectName("root")
+            self.pages=QStackedWidget();self.pages.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Ignored);self.setCentralWidget(self.pages);self.library=None;self.player=None;self.converter=None;self.video_converter=None;self.normalizer=None;self.release=None;self.downloader=None;self.player_return_geometry=None;self.player_layout_mode=None;self.home_page=QWidget();root=self.home_page;self.pages.addWidget(root);root.setObjectName("root")
             outer=QHBoxLayout(root);outer.setContentsMargins(0,0,0,0);outer.setSpacing(0)
             sidebar=QFrame();sidebar.setObjectName("homeSidebar");sidebar.setFixedWidth(SIDEBAR_WIDTH);side=QVBoxLayout(sidebar);side.setContentsMargins(0,0,0,0);side.setSpacing(0);outer.addWidget(sidebar)
             brandbar=QFrame();brandbar.setObjectName("homeBrandBar");brandbar.setFixedHeight(74);brandrow=QHBoxLayout(brandbar);brandrow.setContentsMargins(26,0,0,0);brandrow.setSpacing(11);brandrow.addWidget(Logo());brand=QLabel("AudioStudio");brand.setObjectName("brand");brandrow.addWidget(brand);brandrow.addStretch();side.addWidget(brandbar)
@@ -776,6 +785,30 @@ def main():
                     QMessageBox.warning(self,"Audio Converter",str(exc));return
             self.converter.set_converter_theme(data["light"]);self.pages.setCurrentWidget(self.converter)
             self.setWindowTitle("AudioStudio — Audio Converter");self.setMinimumSize(980,600);self.converter.setFocus()
+        def open_video_converter(self,a):
+            if self.video_converter is None:
+                try:
+                    sys.path.insert(0,str(ROOT))
+                    from video_converter_host import mount
+                    folders=[BASE/"Engine",BASE,ROOT/"Engine"]
+                    for item in [a]+[x for x in data["apps"] if x["id"] in ("video","library","normalizer")]:
+                        try:
+                            location=resolve_path(BASE,item["path"]).parent
+                            folders.extend([location/"Engine",location])
+                        except (OSError,ValueError):pass
+                    runtime=Path(sys.executable).resolve()
+                    if len(runtime.parents)>3:
+                        folders.append(runtime.parents[3]/"AudioStudioMusicLibrary"/"Engine")
+                    source=data.get("library_source")
+                    if isinstance(source,str) and source:
+                        folders.extend([Path(source)/"Engine",Path(source)/"AudioStudioMusicLibrary"/"Engine"])
+                    self.video_converter=mount(self,self.show_home,data["light"],self.toggle_theme,engine_folders=folders,data_dir=ROOT/"DATA")
+                    self.pages.addWidget(self.video_converter)
+                    app.aboutToQuit.connect(self.video_converter.close_video_converter)
+                except (ImportError,RuntimeError,ValueError,OSError) as exc:
+                    QMessageBox.warning(self,"Video Converter",str(exc));return
+            self.video_converter.set_video_converter_theme(data["light"]);self.pages.setCurrentWidget(self.video_converter)
+            self.setWindowTitle("AudioStudio — Video Converter");self.setMinimumSize(1100,650);self.video_converter.setFocus()
         def open_normalizer(self,a):
             if self.normalizer is None:
                 try:
@@ -848,6 +881,10 @@ def main():
             self.downloader.set_downloader_theme(data["light"]);self.pages.setCurrentWidget(self.downloader)
             self.setWindowTitle("AudioStudio — Downloader");self.setMinimumSize(980,600);self.downloader.setFocus()
         def closeEvent(self,event):
+            if self.video_converter is not None and self.video_converter.running:
+                self.video_converter.request_stop()
+                QMessageBox.information(self,"Video Converter","Interruzione richiesta. Chiudi AudioStudio al termine dell’interruzione.")
+                event.ignore();return
             if self.downloader is not None and self.downloader.running:
                 self.downloader.request_stop()
                 QMessageBox.information(self,"Downloader","Interruzione richiesta. Il download in corso verrà completato; chiudi AudioStudio al termine.")
@@ -873,6 +910,8 @@ def main():
                 self.open_normalizer(a);return
             if a["id"]=="converter":
                 self.open_converter(a);return
+            if a["id"]=="video_converter":
+                self.open_video_converter(a);return
             if a["id"]=="video":
                 self.open_video(a);return
             if a["id"]=="player":
@@ -901,6 +940,7 @@ def main():
             self.apply_theme();self.rebuild()
             if self.library is not None:self.library.set_library_theme(data["light"])
             if self.converter is not None:self.converter.set_converter_theme(data["light"])
+            if self.video_converter is not None:self.video_converter.set_video_converter_theme(data["light"])
             if self.normalizer is not None:self.normalizer.set_normalizer_theme(data["light"])
             if self.release is not None:self.release.set_release_theme(data["light"])
             if self.downloader is not None:self.downloader.set_downloader_theme(data["light"])

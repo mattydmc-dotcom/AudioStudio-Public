@@ -1,0 +1,17 @@
+AudioStudio 1.0.2 - Video Converter
+
+Chiudi tutte le app AudioStudio. Estrai tutti i file dello ZIP in una
+cartella separata e avvia Aggiorna-AudioStudio.cmd. Seleziona la cartella
+che contiene AudioStudio.exe. Non reinstallare la suite.
+Compatibile con AudioStudio 1.0 e con l'aggiornamento 1.0.1 già applicato.
+Questo aggiornamento aggiunge Video Converter: per le correzioni Library e
+Player resta necessario avere installato 1.0.1.
+La Home mantiene i collegamenti e il tema e aggiunge Video Converter accanto
+ad Audio Converter. Il catalogo, i file audio e le impostazioni personali
+non vengono modificati dall'aggiornamento.
+
+MP4 H.264, 480p/720p/1080p, tre livelli di qualità, audio AAC oppure senza audio.
+Codifica Automatica prova l'hardware supportato e ripiega sulla CPU.
+La risoluzione non viene aumentata e le proporzioni sono conservate.
+La conversione conserva il video principale e le tracce audio; sottotitoli e
+altri stream non sono convertiti. Gli originali non vengono mai sovrascritti.

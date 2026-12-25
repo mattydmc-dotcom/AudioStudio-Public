@@ -1,0 +1,68 @@
+name: AudioStudio 1.0.2 - Video Converter
+on:
+  push:
+    branches: [main]
+    paths: ['updates/1.0.2/**', 'Launcher/video_converter_host.py', '.github/workflows/patch-102.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: audiostudio-patch-102
+  cancel-in-progress: true
+jobs:
+  patch:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: facfc20df39cbe314018049366bf0a0f1eac2cff
+          path: _baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install PySide6-Essentials==6.8.3
+          if ($LASTEXITCODE -ne 0) { throw 'Qt installation failed' }
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or -not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+            $env:Path += ";C:\ProgramData\chocolatey\bin"
+            "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: Test Home, actual video conversion, and Qt queue
+        shell: pwsh
+        run: |
+          python Launcher/home.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Home tests failed' }
+          python updates/1.0.2/test_video_converter.py
+          if ($LASTEXITCODE -ne 0) { throw 'Conversion tests failed' }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          python updates/1.0.2/test_ui.py
+          if ($LASTEXITCODE -ne 0) { throw 'Qt test failed' }
+      - name: Assemble and verify small update
+        shell: pwsh
+        run: |
+          python updates/1.0.2/build_patch.py
+          if ($LASTEXITCODE -ne 0) { throw 'Patch build failed' }
+      - name: Upload small patch to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $zip = 'dist/AudioStudio-1.0.2-Video-Converter.zip'
+          $tag = 'v1.0.2-patch'
+          $existing = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existing -ne 'true') { throw 'Refusing to overwrite published release' }
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --target "$env:GITHUB_SHA" --draft --title 'AudioStudio 1.0.2 - Video Converter' --notes 'Aggiunge Video Converter alla Home esistente: MP4 480p, 720p, 1080p. Estrarre lo ZIP prima di avviare Aggiorna-AudioStudio.cmd.'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release upload failed' }
