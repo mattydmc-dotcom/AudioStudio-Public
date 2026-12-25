@@ -88,16 +88,168 @@ def carbon_live(s,css,light,font_data=""):
             el("count").textContent=ids.length+" brani rimossi · File originali conservati";
         }finally{removingTracks=false;}
     }
+    let keyboardVisibleGeneration=-1, shortcutBusy=false, previousVolume=75;
+    function syncTrackSelection(){
+        el("rows").querySelectorAll("tr").forEach((row,i)=>{
+            const track=visibleTracks[i];
+            if(!track)return;
+            const active=selection.has(track.id);
+            row.classList.toggle("selected",active);
+            row.setAttribute("aria-selected",String(active));
+            row.tabIndex=selected===track.id||(!selected&&i===0)?0:-1;
+        });
+    }
+    function shortcutTrack(){
+        return visibleTracks.find(t=>t.id===selected&&selection.has(t.id))||visibleTracks.find(t=>selection.has(t.id));
+    }
+    function selectShortcutRow(index,extend=false){
+        const row=el("rows").querySelectorAll("tr")[index];
+        if(!row)return;
+        row.focus({preventScroll:true});
+        row.dispatchEvent(new MouseEvent("click",{bubbles:true,shiftKey:extend}));
+        row.scrollIntoView({block:"nearest",inline:"nearest"});
+    }
+    async function shortcutChange(changes){
+        const track=shortcutTrack(), ids=[...selection];
+        if(!track||!ids.length||shortcutBusy)return;
+        shortcutBusy=true;
+        const request=generation;
+        try{
+            await api.library_update_metadata(ids,changes);
+            if(request===generation)await refresh(track.id);
+        }finally{shortcutBusy=false;}
+    }
+    async function shortcutSeek(delta){
+        if(!playbackId||!seekable||playbackBusy||advancing||shortcutBusy)return;
+        shortcutBusy=true;
+        const serial=playbackSerial;
+        try{
+            const state=await api.library_playback_status();
+            if(serial!==playbackSerial||state.track_id!==playbackId||!state.seekable)return;
+            const next=Math.max(0,Math.min(state.duration-1,state.position+delta));
+            const result=await api.library_playback_seek(next);
+            if(serial===playbackSerial)renderPlayback(result);
+        }finally{shortcutBusy=false;}
+    }
+    function shortcutVolume(delta){
+        if(!volume)return;
+        const current=Number(volume.value);
+        if(delta===null){
+            if(current>0){previousVolume=current;volume.value=0;}
+            else volume.value=previousVolume||75;
+        }else volume.value=Math.max(0,Math.min(100,current+delta));
+        volume.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    const shortcutGroups=[
+        ["Libreria",[
+            ["Ctrl+F","Cerca nella libreria"],["Ctrl+Maiusc+F","Filtri avanzati"],["Ctrl+O / Ctrl+I","Importa cartella"],["Ctrl+N","Nuova playlist"],
+            ["F5","Aggiorna vista"],["Ctrl+1 / 2 / 3","Precision / Immersive / Hybrid"],
+            ["Ctrl+Maiusc+D","Mostra o nascondi dettagli"],["Ctrl+PagSu / PagGiù","Pagina precedente / successiva"]]],
+        ["Selezione e metadati",[
+            ["↑ / ↓","Seleziona brano precedente / successivo"],["Maiusc+↑ / ↓","Estendi o riduci selezione"],
+            ["Home / Fine","Primo / ultimo brano della pagina"],["Maiusc+Home / Fine","Seleziona intervallo"],
+            ["PagSu / PagGiù","Scorri la selezione di 10 brani"],["Ctrl+A","Seleziona tutti i brani della pagina (non l’intera libreria)"],
+            ["Ctrl+clic / Maiusc+clic","Selezione multipla / intervallo"],["Esc","Deseleziona"],
+            ["Canc","Rimuovi dalla libreria (con conferma)"],["F2 / Ctrl+E","Modifica metadati"],
+            ["Ctrl+D","Assegna / rimuovi preferiti"],["0–5","Valutazione dei brani selezionati"],
+            ["Ctrl+Maiusc+A","Analizza selezione"],["Ctrl+Maiusc+B","Ricalcola BPM e tonalità"]]],
+        ["Riproduzione",[
+            ["Invio","Riproduci brano selezionato"],["Spazio","Play / Pausa"],["Ctrl+L","Seleziona il brano in riproduzione se è visibile"],
+            ["Ctrl+← / →","Brano precedente / successivo"],["Ctrl+Maiusc+← / →","Indietro / avanti 10 secondi"],
+            ["Ctrl+↑ / ↓","Volume + / − 5%"],["Ctrl+M","Disattiva / ripristina audio"],
+            ["Ctrl+Maiusc+S","Shuffle"],["Ctrl+Maiusc+R","Ripeti coda"]]],
+        ["Aiuto",[["F1","Scorciatoie da tastiera"]]]
+    ];
+    function shortcutHelp(){
+        if(document.querySelector("dialog[open]"))return;
+        const d=document.createElement("dialog");d.dataset.libraryDialog="shortcuts";
+        d.style.cssText="width:min(700px,90vw);max-height:85vh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text-color)";
+        const title=document.createElement("h3");title.textContent="Scorciatoie da tastiera";d.append(title);
+        for(const [section,entries] of shortcutGroups){
+            const h=document.createElement("h4");h.textContent=section;d.append(h);
+            for(const [keys,description] of entries){
+                const row=document.createElement("div");row.className="detailrow";
+                const k=document.createElement("kbd");k.textContent=keys;
+                const text=document.createElement("span");text.textContent=description;
+                row.append(k,text);d.append(row);
+            }
+        }
+        const note=document.createElement("p");note.textContent="Le scorciatoie di selezione operano sulle tracce della pagina corrente, in Precision e Hybrid. Durante la digitazione e nei dialoghi restano attivi i comandi standard di Windows.";
+        const close=document.createElement("button");close.textContent="Chiudi";close.onclick=()=>d.close();
+        d.append(note,close);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+    }
     document.addEventListener("keydown",event=>{
-        if(event.key!=="Delete"||event.defaultPrevented||event.repeat||event.isComposing
-            ||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+        if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.getModifierState?.("AltGraph"))return;
+        if(document.querySelector("dialog[open],.track-menu"))return;
         const target=event.target;
-        if(target?.isContentEditable||target?.closest?.("input,textarea,select,button,[contenteditable=true],[role=textbox]"))return;
-        if(document.querySelector("dialog[open],.track-menu")||!selection.size||removingTracks)return;
-        event.preventDefault();
-        removeSelectedTracks([...selection]).catch(e=>{el("count").textContent=e.message;});
+        const editing=target?.isContentEditable||target?.closest?.("input,textarea,select,[contenteditable=true],[role=textbox]");
+        const button=target?.closest?.("button,[role=button],a");
+        const ctrl=event.ctrlKey,shift=event.shiftKey,key=event.key,letter=key.toLowerCase();
+        const run=fn=>{
+            event.preventDefault();
+            try{Promise.resolve(fn()).catch(e=>{el("count").textContent=e.message;});}
+            catch(e){el("count").textContent=e.message;}
+        };
+        if(key==="F1"&&!ctrl&&!shift&&!event.repeat){run(shortcutHelp);return;}
+        if(ctrl&&!shift&&letter==="f"&&!event.repeat){run(()=>{el("search").focus();el("search").select();});return;}
+        if(editing||removingTracks)return;
+        const listReady=keyboardVisibleGeneration===generation&&visibleTracks.length>0;
+        const track=listReady?shortcutTrack():null;
+        const ids=track?[...selection]:[];
+        const navigation=["ArrowUp","ArrowDown","Home","End","PageUp","PageDown"];
+        if(!ctrl&&navigation.includes(key)&&listReady&&!button){
+            run(()=>{
+                const current=visibleTracks.findIndex(t=>t.id===selected);
+                let next=key==="Home"?0:key==="End"?visibleTracks.length-1:
+                    current<0?(key==="ArrowUp"||key==="PageUp"?visibleTracks.length-1:0):
+                    current+({ArrowUp:-1,ArrowDown:1,PageUp:-10,PageDown:10}[key]);
+                next=Math.max(0,Math.min(visibleTracks.length-1,next));
+                selectShortcutRow(next,shift&&current>=0);
+            });return;
+        }
+        if(event.repeat)return;
+        if(ctrl&&!shift){
+            if(letter==="a"&&listReady&&!button){run(()=>{
+                if(!track)selectShortcutRow(0);
+                visibleTracks.forEach(t=>selection.add(t.id));syncTrackSelection();
+            });return;}
+            if(letter==="o"||letter==="i"){run(()=>importButton.click());return;}
+            if(letter==="n"){run(()=>createPlaylist.click());return;}
+            if(["1","2","3"].includes(key)){run(()=>document.querySelector('[data-mode="'+({1:"precision",2:"immersive",3:"hybrid"}[key])+'"]')?.click());return;}
+            if(key==="PageUp"||key==="PageDown"){run(()=> (key==="PageUp"?previous:next).click());return;}
+            if(key==="ArrowLeft"||key==="ArrowRight"){run(()=>advance(key==="ArrowLeft"?-1:1));return;}
+            if(key==="ArrowUp"||key==="ArrowDown"){run(()=>shortcutVolume(key==="ArrowUp"?5:-5));return;}
+            if(letter==="m"){run(()=>shortcutVolume(null));return;}
+            if(letter==="l"&&listReady){run(()=>{const index=visibleTracks.findIndex(t=>t.id===playbackId);if(index>=0)selectShortcutRow(index);else el("count").textContent="Il brano in riproduzione non è nella pagina corrente.";});return;}
+            if(letter==="e"&&track){run(()=>editTrackMetadata(ids,track));return;}
+            if(letter==="d"&&track){run(()=>shortcutChange({favorite:!visibleTracks.filter(t=>selection.has(t.id)).every(t=>t.favorite)}));return;}
+        }
+        if(ctrl&&shift){
+            if(key==="ArrowLeft"||key==="ArrowRight"){run(()=>shortcutSeek(key==="ArrowLeft"?-10000:10000));return;}
+            if(letter==="s"){run(shuffleToggle);return;}
+            if(letter==="r"){run(()=>repeatControl?.click());return;}
+            if(letter==="d"){run(()=>document.querySelector(".library-details-toggle")?.click());return;}
+            if(letter==="f"){run(openHeaderFilters);return;}
+            if(letter==="a"&&track){run(()=>libraryScanDialog(ids));return;}
+            if(letter==="b"&&track){run(()=>audioAnalysisDialog(ids));return;}
+        }
+        if(ctrl||shift)return;
+        if(key==="F5"){run(()=>refresh(selected));return;}
+        if(key==="F2"&&track){run(()=>editTrackMetadata(ids,track));return;}
+        if(button)return;
+        if(key==="Delete"&&track){run(()=>removeSelectedTracks(ids));return;}
+        if(key==="Escape"&&selection.size){run(()=>{selection.clear();selectionAnchor=null;selected=null;syncTrackSelection();el("detail").replaceChildren();});return;}
+        if(key==="Enter"&&track){run(()=>playTrack(track));return;}
+        if(key===" "||key==="MediaPlayPause"){run(()=>playbackId?el("play").click():track?playTrack(track):null);return;}
+        if(key==="MediaTrackPrevious"||key==="MediaTrackNext"){run(()=>advance(key==="MediaTrackPrevious"?-1:1));return;}
+        if(/^[0-5]$/.test(key)&&track){run(()=>shortcutChange({rating:Number(key)}));return;}
     });
     function clearResults() {''')
+    # Keyboard selection shares the same row selection and catalog actions.
+    s=replace_once(s,"            visibleTracks=result.items.slice();","            visibleTracks=result.items.slice();keyboardVisibleGeneration=request;")
+    s=replace_once(s,"                tr.onclick = async (event) => {","                tr.tabIndex=i===0?0:-1;\n                tr.onclick = async (event) => {\n                    if(event?.isTrusted)tr.focus({preventScroll:true});")
+    s=replace_once(s,"                    selected = track.id;","                    selected = track.id;syncTrackSelection();")
+    s=replace_once(s,'                        const lo=Math.min(selectionAnchor,i),hi=Math.max(selectionAnchor,i);','                        if(event?.shiftKey&&!event.ctrlKey&&!event.metaKey)selection.clear();\n                        const lo=Math.min(selectionAnchor,i),hi=Math.max(selectionAnchor,i);')
     for line in ['command("Cerca metadati su Discogs",()=>discogsLookup(track.id));','command("Ricerca metadati sul web",()=>webLookup(track.id));','command("Cerca su Beatport",()=>api.library_web_search(track.id,"beatport"));','command("Cerca su Traxsource",()=>api.library_web_search(track.id,"traxsource"));','command("Ripristina metadati online",()=>discogsReset(track.id));']:
         s=replace_once(s,line,"")
     s=replace_once(s,'if(!visualRunning){dialog.close();webLookup(item.id);}','if(!visualRunning){visualBatch([item]);}')
@@ -127,7 +279,8 @@ def carbon_live(s,css,light,font_data=""):
         pause.onclick=async()=>{try{renderEnrichment(await api.library_enrichment_configure(!enrichmentState?.paused,null,false,null,null));}catch(e){status.textContent=e.message;}};
         const retry=document.createElement("button");retry.textContent="Riprova dati mancanti";retry.onclick=()=>{d.close();libraryScanDialog();};
         const close=document.createElement("button");close.textContent="Chiudi";close.onclick=()=>d.close();
-        d.append(title,help,status,pause,retry,close);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();if(enrichmentState)renderEnrichment(enrichmentState);else pollEnrichment();
+        const keyboard=document.createElement("button");keyboard.textContent="Scorciatoie da tastiera · F1";keyboard.onclick=()=>{d.close();shortcutHelp();};
+        d.append(title,help,status,pause,retry,keyboard,close);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();if(enrichmentState)renderEnrichment(enrichmentState);else pollEnrichment();
     }
 '''+s[end:]
     s=replace_once(s,"releases.size < 7","releases.size < 5")

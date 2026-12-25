@@ -12,3 +12,6 @@ Player: nuovo tentativo di attivazione alla ricezione di un file da Explorer,
 con passaggio di autorizzazione foreground e ripristino dello z-order.
 Il pulsante sempre in primo piano conserva il suo comportamento precedente.
 Il backup contiene soltanto i file applicativi sostituiti.
+
+Scorciatoie: F1 oppure Impostazioni > Scorciatoie da tastiera.
+Ctrl+A seleziona le tracce della pagina corrente, non tutta la libreria.

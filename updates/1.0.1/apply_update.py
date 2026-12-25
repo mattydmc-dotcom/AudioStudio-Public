@@ -29,8 +29,8 @@ def apply(base):
         if not dest.is_file() or dest.is_symlink() or not dest.resolve().is_relative_to(base):
             raise ValueError('File non trovato o percorso non valido: '+name)
         # Also accept the first 1.0.1 patch, for users who already installed it.
-        previous = {"Launcher/library_patch.py": "0d11e7333183f614f1d2439fc7e152e51c19fe13"}
-        if name in expected and blob(dest) not in (expected[name],blob(src),previous.get(name)):
+        previous = {"Launcher/library_patch.py": ("0d11e7333183f614f1d2439fc7e152e51c19fe13", "9e340c91a3e4ca324cfe9eb37472ade45fa0cb4a")}
+        if name in expected and blob(dest) not in (expected[name],blob(src),*previous.get(name,())):
             raise ValueError('Versione non compatibile: '+name)
     if (HERE/'AudioStudio Player.exe').read_bytes()[:2]!=b'MZ':raise ValueError('EXE aggiornamento non valido')
     backup=base/('Backup-AudioStudio-1.0-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))

@@ -36,6 +36,7 @@ jobs:
           Copy-Item 'updates/1.0.1/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
           Copy-Item 'updates/1.0.1/Apps/MusicLibrary/web_desktop/qt_backend.py' 'test-library/web_desktop'
           Copy-Item 'updates/1.0.1/tests/test_remove_tracks.py' 'test-library'
+          Copy-Item 'updates/1.0.1/tests/test_catalog_management.py' 'test-library/music_library'
           Push-Location test-library
           python -m unittest -v test_remove_tracks music_library.test_catalog_management music_library.test_importer music_library.test_monitored_folders music_library.test_playlists music_library.test_catalog_backup
           if ($LASTEXITCODE -ne 0) { throw 'Catalog tests failed' }
