@@ -1,6 +1,11 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if not exist "%~dp0apply_update.py" (
+  echo Estrai tutti i file dello ZIP prima di avviare questo aggiornamento.
+  pause
+  exit /b 1
+)
 echo Chiudi AudioStudio, Music Library, Player e Video Studio prima di continuare.
 pause
 set "ROOT="

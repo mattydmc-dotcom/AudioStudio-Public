@@ -36,7 +36,6 @@ jobs:
           Copy-Item 'updates/1.0.1/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
           Copy-Item 'updates/1.0.1/Apps/MusicLibrary/web_desktop/qt_backend.py' 'test-library/web_desktop'
           Copy-Item 'updates/1.0.1/tests/test_remove_tracks.py' 'test-library'
-          Copy-Item 'updates/1.0.1/tests/test_catalog_management.py' 'test-library/music_library'
           Push-Location test-library
           python -m unittest -v test_remove_tracks music_library.test_catalog_management music_library.test_importer music_library.test_monitored_folders music_library.test_playlists music_library.test_catalog_backup
           if ($LASTEXITCODE -ne 0) { throw 'Catalog tests failed' }
@@ -45,6 +44,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Overlay test failed' }
           node --check patched.js
           if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
+          node updates/1.0.1/tests/test_delete_shortcut.js patched.js
+          if ($LASTEXITCODE -ne 0) { throw 'Delete shortcut test failed' }
           python -m compileall -q updates/1.0.1
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed' }
       - name: Build native Player launcher and test patch install on a throwaway folder

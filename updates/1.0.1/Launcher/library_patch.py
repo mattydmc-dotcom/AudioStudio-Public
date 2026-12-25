@@ -53,23 +53,7 @@ def carbon_live(s,css,light,font_data=""):
                     add("Modifica metadati…",()=>editTrackMetadata(ids,track));
                     add("Associa copertina locale…",async()=>{await api.library_web_cover(track.id);await refresh(track.id);},ids.length!==1);
                     menu.append(document.createElement("hr"));
-                    add("Rimuovi dalla libreria…",async()=>{
-                        if(!confirm("Rimuovere "+ids.length+" brani dalla libreria e dalle playlist? I file audio originali non verranno cancellati. I metadati personali del catalogo saranno rimossi. Una nuova importazione manuale potrà aggiungerli di nuovo."))return;
-                        if(playbackBusy||advancing)throw Error("Attendi il completamento del cambio brano e riprova.");
-                        if(ids.includes(playbackId)){
-                            ++playbackSerial;
-                            await api.library_playback_stop();
-                            playbackId=null;playbackDuration=0;seekable=false;endedHandled=true;
-                            el("title").textContent="";el("artist").textContent="";el("thumb").removeAttribute("src");drawWave([]);
-                            el("play").disabled=true;
-                            if(timeLabel)timeLabel.textContent="–:– / –:–";
-                        }
-                        await api.library_manage("remove_tracks",[ids]);
-                        queue=queue.filter(t=>!ids.includes(t.id));queueContext=null;queueOffset=0;queueTotal=queue.length;
-                        queueIndex=queue.findIndex(t=>t.id===playbackId);shuffleReady=false;updateQueueControls();
-                        offset=0;await refreshFilterOptions();await refresh();await reloadManualPlaylists();
-                        el("count").textContent=ids.length+" brani rimossi · File originali conservati";
-                    });
+                    add("Rimuovi dalla libreria… (Canc)",()=>removeSelectedTracks(ids));
                     menu.append(document.createElement("hr"));
                     add("Aggiungi ai preferiti",()=>changes({favorite:true}));
                     add("Rimuovi dai preferiti",()=>changes({favorite:false}));
@@ -81,6 +65,39 @@ def carbon_live(s,css,light,font_data=""):
                     document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",key,true);window.addEventListener("resize",close);menu.querySelector("button:not(:disabled)")?.focus();
                 };
 '''+s[end:]
+    s=replace_once(s,"    function clearResults() {",'''
+    let removingTracks=false;
+    async function removeSelectedTracks(ids){
+        if(removingTracks||!ids.length)return;
+        removingTracks=true;
+        try{
+            if(!confirm("Rimuovere "+ids.length+" brani dalla libreria e dalle playlist? I file audio originali non verranno cancellati. I metadati personali del catalogo saranno rimossi. Una nuova importazione manuale potrà aggiungerli di nuovo."))return;
+            if(playbackBusy||advancing)throw Error("Attendi il completamento del cambio brano e riprova.");
+            if(ids.includes(playbackId)){
+                ++playbackSerial;
+                await api.library_playback_stop();
+                playbackId=null;playbackDuration=0;seekable=false;endedHandled=true;
+                el("title").textContent="";el("artist").textContent="";el("thumb").removeAttribute("src");drawWave([]);
+                el("play").disabled=true;
+                if(timeLabel)timeLabel.textContent="–:– / –:–";
+            }
+            await api.library_manage("remove_tracks",[ids]);
+            queue=queue.filter(t=>!ids.includes(t.id));queueContext=null;queueOffset=0;queueTotal=queue.length;
+            queueIndex=queue.findIndex(t=>t.id===playbackId);shuffleReady=false;updateQueueControls();
+            offset=0;await refreshFilterOptions();await refresh();await reloadManualPlaylists();
+            el("count").textContent=ids.length+" brani rimossi · File originali conservati";
+        }finally{removingTracks=false;}
+    }
+    document.addEventListener("keydown",event=>{
+        if(event.key!=="Delete"||event.defaultPrevented||event.repeat||event.isComposing
+            ||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+        const target=event.target;
+        if(target?.isContentEditable||target?.closest?.("input,textarea,select,button,[contenteditable=true],[role=textbox]"))return;
+        if(document.querySelector("dialog[open],.track-menu")||!selection.size||removingTracks)return;
+        event.preventDefault();
+        removeSelectedTracks([...selection]).catch(e=>{el("count").textContent=e.message;});
+    });
+    function clearResults() {''')
     for line in ['command("Cerca metadati su Discogs",()=>discogsLookup(track.id));','command("Ricerca metadati sul web",()=>webLookup(track.id));','command("Cerca su Beatport",()=>api.library_web_search(track.id,"beatport"));','command("Cerca su Traxsource",()=>api.library_web_search(track.id,"traxsource"));','command("Ripristina metadati online",()=>discogsReset(track.id));']:
         s=replace_once(s,line,"")
     s=replace_once(s,'if(!visualRunning){dialog.close();webLookup(item.id);}','if(!visualRunning){visualBatch([item]);}')
