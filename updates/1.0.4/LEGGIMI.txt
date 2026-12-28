@@ -1,0 +1,10 @@
+AudioStudio 1.0.4 — Music Library
+Richiede l'aggiornamento 1.0.3.
+Estrai integralmente lo ZIP; chiudi le applicazioni AudioStudio; avvia
+Aggiorna-AudioStudio.cmd e seleziona la cartella che contiene AudioStudio.exe.
+Titolo/Release: cambiano soltanto le etichette visibili, non le chiavi dei tag.
+Colonne: trascina il bordo destro; doppio clic per ripristinare le larghezze.
+Modifica metadati: solo mancanti attivo di default, senza spunte individuali;
+disattivalo per sostituire esplicitamente i campi.
+Freccia accanto a ciascun campo: menu con ricerca dei valori del catalogo.
+L'installazione non modifica i file audio né il database.

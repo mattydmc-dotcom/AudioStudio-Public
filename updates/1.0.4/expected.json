@@ -1,0 +1,9 @@
+{
+  "Launcher/library_patch.py": [
+    "0031d2f2f8ea30159beb9a92f451c4c9452593a8"
+  ],
+  "Apps/MusicLibrary/web_desktop/qt_backend.py": [
+    "cb33f7209baedc686bf9538b91316d9a15e47b96"
+  ],
+  "Apps/MusicLibrary/music_library/metadata_editor.py": []
+}
