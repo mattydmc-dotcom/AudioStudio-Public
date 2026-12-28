@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from PIL import Image
-from music_library.catalog import Catalog
+from music_library.catalog import Catalog, _path_key
 from music_library.importer import import_folder
 from music_library.metadata import read_metadata, read_tag
 from music_library.metadata_overrides import effective
@@ -27,7 +27,7 @@ class TagTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root=Path(tmp.name)
+        self.root=Path(tmp.name).resolve(strict=True)
         self.cache=self.root/"cache"
         self.catalog=Catalog(self.root/"catalog.sqlite")
         self.catalog.write_file_tags=True
@@ -42,7 +42,10 @@ class TagTests(unittest.TestCase):
                         "-metadata","title="+title,"-metadata","artist=Original Artist","-metadata","comment=Keep this",str(f)],check=True)
         report=import_folder(self.catalog,f,self.cache)
         self.assertEqual(report["added"],1,report)
-        with self.catalog.connect() as c:track=c.execute("SELECT track_id FROM locations WHERE path=?",(str(f),)).fetchone()[0]
+        with self.catalog.connect() as c:
+            row=c.execute("SELECT track_id FROM locations WHERE path_key=?",(_path_key(f.resolve(strict=True)),)).fetchone()
+            self.assertIsNotNone(row, "Imported file missing from normalized catalog path")
+            track=row[0]
         return f,track
 
     def pcm(self,f):
@@ -71,7 +74,7 @@ class TagTests(unittest.TestCase):
                 with self.catalog.connect() as c:
                     loc=c.execute("SELECT digest FROM locations WHERE track_id=?",(track,)).fetchone()
                     self.assertEqual(loc[0],hashlib.sha256(f.read_bytes()).hexdigest())
-                    self.assertEqual(c.execute("SELECT COUNT(*) FROM locations WHERE path=?",(str(f),)).fetchone()[0],1)
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM locations WHERE path_key=?",(_path_key(f.resolve(strict=True)),)).fetchone()[0],1)
                 self.assertEqual(effective(self.catalog,track)["year"],2026)
 
     def test_beatport_write_and_preserve_existing(self):
