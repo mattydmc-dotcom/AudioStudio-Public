@@ -1,0 +1,11 @@
+AudioStudio 1.0.6 — Music Library: colonne personalizzabili
+Richiede Music Library 1.0.4 (VideoStudio 1.0.5 è indipendente).
+Estrai lo ZIP interamente. Chiudi le app AudioStudio, esegui
+Aggiorna-AudioStudio.cmd e seleziona la cartella contenente AudioStudio.exe.
+Pulsante Colonne: seleziona i campi da mostrare, usa le frecce per riordinarli.
+Puoi anche trascinare le intestazioni con il mouse.
+Trascina il separatore per cambiare larghezza; fai doppio clic per adattare
+solo quella colonna al testo più lungo della pagina visualizzata.
+Le preferenze di ordine, visibilità e larghezza vengono memorizzate.
+Ripristina vista annulla le personalizzazioni delle colonne.
+Nessun file audio, tag o database viene modificato durante l'installazione.
