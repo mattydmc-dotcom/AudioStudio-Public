@@ -1,0 +1,18 @@
+AudioStudio 1.0.3 - Music Library: tag e copertine
+Richiede l'aggiornamento 1.0.1, già applicato. Compatibile con 1.0.2.
+Chiudi tutte le app, estrai interamente lo ZIP e avvia Aggiorna-AudioStudio.cmd.
+Seleziona la cartella che contiene AudioStudio.exe. Il catalogo e gli audio
+non vengono modificati dall'installazione.
+
+Tasto destro sul brano > Modifica copertina (anche cliccando la copertina nei
+Dettagli). Scegli un'immagine JPG, PNG o WebP. Viene incorporata nel file.
+Tasto destro > Modifica metadati: i campi selezionati sono scritti nei file.
+Analizza continua a completare solo dati mancanti; le conferme Beatport e la
+nuova analisi BPM e tonalità salvano i dati nei tag audio. I campi non
+selezionati e l'audio restano invariati; nessuna ricodifica.
+Per trasferire anche i dati già salvati nella libreria con versioni precedenti:
+seleziona i brani > tasto destro > Scrivi metadati nei file > conferma.
+L'operazione modifica i tag originali; non avviene in massa durante l'installazione.
+Copertine incorporabili in JPEG (anteprima fino a 512x512). Valutazioni, playlist,
+preferiti e tag personali Revelation/Timeless restano nel catalogo.
+Un file non accessibile o modificato esternamente genera un errore.

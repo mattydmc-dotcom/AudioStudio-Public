@@ -1,0 +1,12 @@
+{
+ "Launcher/library_patch.py": ["bad7fdf92803fbeb2753f7edc8b6a72b0816ee6a"],
+ "Apps/MusicLibrary/music_library/catalog_management.py":["2440890e4bf0b151c035bff47813cec04f6a32a9"],
+ "Apps/MusicLibrary/web_desktop/qt_backend.py":["9f5ec556077b644f143080c5cfd7f3183004d351"],
+ "Apps/MusicLibrary/music_library/analysis.py":["214d88d688079361227af856e0f8a964e25114fb"],
+ "Apps/MusicLibrary/music_library/analysis_queue.py":["c3a96c01e97f5241fa5014c30dd2f1b4e0f355c8"],
+ "Apps/MusicLibrary/music_library/corrections.py":["6e178c8d8f7e996232e859d280d2fe1dc8e6071c"],
+ "Apps/MusicLibrary/music_library/metadata_overrides.py":["47a3bfa3bbca1bff66aa09b18644ad748dae4362"],
+ "Apps/MusicLibrary/music_library/visual_metadata.py":["963ce7d5a3969460a271d8ec9c98c8b2eb6dbd4e"],
+ "Apps/MusicLibrary/music_library/auto_enrichment.py":["a43d4f95ca02db95919225af6520f5ec7dbc7a30"],
+ "Apps/MusicLibrary/music_library/file_tags.py":[]
+}
