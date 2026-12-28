@@ -1,0 +1,115 @@
+name: AudioStudio 1.0.5 - Video Studio
+on:
+  push:
+    branches: [main]
+    paths: ['updates/1.0.5/**', '.github/workflows/patch-105.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: audiostudio-patch-105
+  cancel-in-progress: true
+jobs:
+  patch:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mattydmc-dotcom/Video-Studio-Public
+          ref: a6d1ff22986365165845003428e93b38f7427723
+          path: _src/video
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover exact 1.0 engine and approved icon
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v1.0.0 --pattern 'AudioStudio-1.0-Portable-Windows-x64.zip*' --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw 'Original portable release unavailable' }
+          $zip = 'baseline/AudioStudio-1.0-Portable-Windows-x64.zip'
+          $expected = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'Original package hash mismatch' }
+          python updates/1.0.5/extract_engine.py $zip original
+          if ($LASTEXITCODE -ne 0) { throw 'Original runtime extraction failed' }
+          Copy-Item 'updates/1.0.5/src/*' '_src/video/src'
+          Copy-Item 'updates/1.0.5/prototype/FunctionalPlayer.qml' '_src/video/prototype'
+          Copy-Item 'original/Launcher/DATA/Icons/video.ico' '_src/video/assets/brand-v1.ico'
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::new((Join-Path $PWD '_src/video/assets/brand-v1.ico'),256,256)
+          $bitmap = $icon.ToBitmap()
+          $bitmap.Save((Join-Path $PWD '_src/video/assets/brand-v1.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+          $bitmap.Dispose(); $icon.Dispose()
+          @'
+          import shutil,sys
+          from pathlib import Path
+          src=Path(__file__).resolve().parent
+          shutil.copy2(src/'brand-v1.ico',sys.argv[1])
+          shutil.copy2(src/'brand-v1.png',sys.argv[1]+'.png')
+          '@ | Set-Content '_src/video/assets/make_icon.py' -Encoding utf8
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-mpv
+      - name: Compile only Video Studio
+        shell: msys2 {0}
+        run: |
+          set -e
+          cmake -S _src/video -B _src/video/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVIDEOSTUDIO_QUICK=ON
+          cmake --build _src/video/build --target VideoStudioQuick --parallel 2
+      - name: Verify updated EXE with the original portable runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Rename-Item 'original/Engine/VideoStudio.exe' 'VideoStudio-original.exe'
+          Copy-Item '_src/video/build/VideoStudioQuick.exe' 'original/Engine/VideoStudio.exe'
+          $engine = Join-Path $PWD 'original/Engine'
+          $video = Join-Path $engine 'VideoStudio.exe'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          foreach ($name in @('QT_PLUGIN_PATH','QML2_IMPORT_PATH','QT_QUICK_CONTROLS_STYLE','QML_IMPORT_PATH')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+          $env:QT_QUICK_BACKEND = 'software'
+          $fixture = Join-Path $env:RUNNER_TEMP 'Video 1.mp4'
+          $fixture2 = Join-Path $env:RUNNER_TEMP 'Video 2.mp4'
+          & (Join-Path $engine 'ffmpeg.exe') -y -f lavfi -i 'testsrc2=size=480x270:rate=25' -t 15 -an -c:v mpeg4 $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Video fixture failed' }
+          Copy-Item $fixture $fixture2
+          function Test-Video($arguments) {
+            $p = Start-Process -FilePath $video -ArgumentList $arguments -WorkingDirectory $engine -PassThru
+            if (-not $p.WaitForExit(45000)) { $p.Kill(); throw 'Video test timed out' }
+            if ($p.ExitCode -ne 0) { throw "Video test failed: $($p.ExitCode) $arguments" }
+          }
+          Test-Video @(('"' + $fixture + '"'),'--verify-shell-open')
+          Test-Video @('--test-precision',('"' + $fixture + '"'))
+          Test-Video @('--test-instance',('"' + $fixture + '"'),('"' + $fixture2 + '"'))
+      - name: Build and verify incremental patch
+        run: python updates/1.0.5/build_patch.py
+      - name: Upload patch to draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = 'dist/AudioStudio-1.0.5-Video-Studio.zip'
+          $tag = 'v1.0.5-patch'
+          $existing = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existing -ne 'true') { throw 'Refusing to overwrite published release' }
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --target "$env:GITHUB_SHA" --draft --title 'AudioStudio 1.0.5 - Video Studio' --notes 'Aggiornamento del solo motore video per AudioStudio 1.0: seek, volume, istanza singola.'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release upload failed' }

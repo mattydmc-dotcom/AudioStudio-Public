@@ -1,0 +1,11 @@
+AudioStudio 1.0.5 — Video Studio
+Per la suite portable 1.0 ufficiale, indipendentemente dalle patch Music Library.
+Chiudi AudioStudio, Player, Music Library e Video Studio.
+Estrai integralmente lo ZIP, esegui Aggiorna-AudioStudio.cmd e seleziona
+la cartella contenente AudioStudio.exe.
+Mantiene tutti gli EXE, le associazioni Windows, le icone, i file video e il catalogo.
+Video Studio: icone +/-10 secondi corrette; ricerca precisa, rotellina/frecce
+sul cursore per 1 secondo; volume 100% iniziale, amplificazione opzionale fino
+a 150% (può distorcere sorgenti già molto forti); nuova apertura di un video
+nello stesso player standalone, con ritorno in primo piano.
+L'avvio dalla Home della suite resta incorporato.
