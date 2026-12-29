@@ -276,12 +276,12 @@ def carbon_live(s,css,light,font_data=""):
     start=s.index('    function editTrackMetadata(ids, track){')
     end=s.index('    function libraryMaintenance(){',start)
     s=s[:start]+r"""    async function editTrackMetadata(ids, track){
-        if(document.querySelector("dialog[data-library-dialog='metadata-editor']"))return;
+        if(document.querySelector("dialog[open][data-library-dialog='metadata-editor']"))return;
         const dialog=document.createElement("dialog");dialog.dataset.libraryDialog="metadata-editor";
         dialog.style.cssText="width:min(630px,88vw);max-height:85vh;overflow:auto";
         const heading=document.createElement("h3");heading.textContent="Modifica metadati · "+ids.length+" brani";
         const explanation=document.createElement("p");explanation.textContent="Caricamento campi…";
-        const label=document.createElement("label"),missing=document.createElement("input");missing.type="checkbox";missing.checked=false;label.append(missing,document.createTextNode(" Compila solo campi mancanti"));
+        const label=document.createElement("label"),missing=document.createElement("input");missing.type="checkbox";missing.checked=false;missing.setAttribute("aria-label","Compila solo campi mancanti");label.append(missing,document.createTextNode(" Compila solo campi mancanti"));
         const body=document.createElement("div");
         const status=document.createElement("p");status.setAttribute("role","status");
         const controls=document.createElement("div");controls.className="actions";

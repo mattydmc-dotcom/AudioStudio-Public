@@ -15,7 +15,7 @@ const {chromium}=require("playwright-core");
  const names=["#","Titolo","Artista","Release","Etichetta","Genere","BPM","Key","♡","Rating","Anno"];
  const header=names.map(v=>"<th>"+v+"</th>").join("");
  const row='<tr><td>1</td><td><div class="trackcell"><img style="width:28px;height:28px"><span>'+long+'</span></div></td><td>Artist</td><td>Short track</td><td>Label</td><td>Trance</td><td>138</td><td>8A</td><td>♡</td><td>★★★</td><td>2026</td></tr>';
- fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{font:14px Arial}main{overflow:auto}table{table-layout:fixed;width:100%;border-collapse:collapse}td,th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{padding:5px 7px} .trackcell{display:flex;align-items:center;gap:7px}.trackcell img{flex:none}.trackcell span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+css+'</style><body class="precision"><div id="shell"><aside></aside><main><div id="filters"></div><table><thead><tr id="head">'+header+'</tr></thead><tbody id="rows">'+row+'</tbody></table></main></div><script>const el=id=>document.getElementById(id);let sidebarSection=null;window.sorted=-1;el("head").querySelectorAll("th").forEach((th,i)=>th.onclick=()=>window.sorted=i);'+fn+'\ninstallResizableColumns();window.group=()=>{sidebarSection="genre";el("rows").innerHTML="<tr><td>Trance</td><td>1</td></tr>"};window.tracks=()=>{sidebarSection=null;el("rows").innerHTML='+JSON.stringify(row)+'};</script>');
+ fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{font:14px Arial}main{overflow:auto}table{table-layout:fixed;width:100%;border-collapse:collapse}td,th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{padding:5px 7px} .trackcell{display:flex;align-items:center;gap:7px}.trackcell img{flex:none}.trackcell span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+css+'</style><body class="precision"><div id="shell"><aside></aside><main><div id="filters"></div><div id="count"></div><table><thead><tr id="head">'+header+'</tr></thead><tbody id="rows">'+row+'</tbody></table></main></div><script>const el=id=>document.getElementById(id);let sidebarSection=null;window.sorted=-1;el("head").querySelectorAll("th").forEach((th,i)=>th.onclick=()=>window.sorted=i);'+fn+'\ninstallResizableColumns();window.group=()=>{sidebarSection="genre";el("rows").innerHTML="<tr><td>Trance</td><td>1</td></tr>"};window.tracks=()=>{sidebarSection=null;el("rows").innerHTML='+JSON.stringify(row)+'};</script>');
  const candidates=[process.env.CHROME_PATH,
  process.env.ProgramFiles&&path.join(process.env.ProgramFiles,"Google/Chrome/Application/chrome.exe"),
  process.env["ProgramFiles(x86)"]&&path.join(process.env["ProgramFiles(x86)"],"Microsoft/Edge/Application/msedge.exe"),
@@ -89,7 +89,7 @@ const {chromium}=require("playwright-core");
  },source.slice(editorStart,editorEnd));
  await p.evaluate(()=>window.openEditor(["one"],{id:"one"}));
  const releaseInput=p.getByRole("textbox",{name:"Release",exact:true}),artistInput=p.getByRole("textbox",{name:"Artista",exact:true});
- await releaseInput.waitFor();assert(await releaseInput.isEnabled());assert(await artistInput.isEnabled());
+ await releaseInput.waitFor();assert.equal(await p.getByRole("checkbox",{name:"Compila solo campi mancanti",exact:true}).isChecked(),false);assert(await releaseInput.isEnabled());assert(await artistInput.isEnabled());
  await artistInput.fill("Not saved");
  await p.getByRole("checkbox",{name:"Blocca Artista",exact:true}).check();
  assert(await artistInput.isDisabled());assert.equal(await artistInput.inputValue(),"Artist");
@@ -97,9 +97,14 @@ const {chromium}=require("playwright-core");
  await p.getByRole("button",{name:"Trance",exact:true}).click();
  await p.getByRole("button",{name:"Salva",exact:true}).click();
  assert.deepEqual(await p.evaluate(()=>window.saved),[["one"],{genre:"Trance"},false]);
+ await p.waitForFunction(()=>!document.querySelector("dialog[open][data-library-dialog=metadata-editor]"));
  await p.evaluate(()=>window.openEditor(["one"],{id:"one"}));
- await p.getByRole("checkbox",{name:"Compila solo campi mancanti"}).check();
+ await releaseInput.waitFor();
+ await p.getByRole("checkbox",{name:"Compila solo campi mancanti",exact:true}).check();
  assert(await releaseInput.isDisabled());assert(await p.getByRole("textbox",{name:"Genere",exact:true}).isEnabled());
+ // A closed dialog can remain in the DOM until the browser dispatches its close event.
+ await p.evaluate(()=>{document.querySelector("dialog[open][data-library-dialog=metadata-editor]").close();return window.openEditor(["one"],{id:"one"});});
+ await releaseInput.waitFor();assert(await releaseInput.isEnabled());
  await p.getByRole("button",{name:"Chiudi",exact:true}).click();
  console.log("Real browser: editable defaults, protection flag, suggestions, changed-only saving and missing-only option passed.");
  }finally{await browser.close();fs.rmSync(temp,{recursive:true,force:true});}
