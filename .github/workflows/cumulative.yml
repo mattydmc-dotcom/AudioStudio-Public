@@ -2,7 +2,7 @@ name: AudioStudio - aggiornamento cumulativo
 on:
   push:
     branches: [main]
-    paths: ['updates/cumulative/**', '.github/workflows/cumulative.yml']
+    paths: ['updates/cumulative/**', 'updates/1.0.7/**', '.github/workflows/cumulative.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   package:
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,6 +20,45 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: mattydmc-dotcom/AudioStudio-Music-Library-Public
+          ref: cc73746d56cf09666eaf41613e6104019d3c9602
+          path: _src/library
+          persist-credentials: false
+      - name: Install audio test dependencies
+        run: python -m pip install tinytag==2.1.2 numpy==2.2.3 Pillow==11.1.0 mutagen==1.47.0
+      - name: Test real tag and filename mapping on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg install failed' }
+            $env:PATH += ';C:\ProgramData\chocolatey\bin'
+          }
+          Copy-Item '_src/library' test-library -Recurse
+          Copy-Item 'updates/1.0.1/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.3/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.4/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.7/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.7/test_*.py' 'test-library'
+          Copy-Item 'updates/1.0.4/test_metadata_editor.py' 'test-library'
+          Push-Location test-library
+          python -m unittest -v test_file_tags_107 test_rename_mapping test_metadata_editor test_column_prefs
+          if ($LASTEXITCODE -ne 0) { throw 'Music Library regression test failed' }
+          Pop-Location
+          python -c "import sys,pathlib; sys.path.insert(0,'updates/1.0.7/Launcher'); from library_patch import carbon_live,verified_live; pathlib.Path('patched.js').write_text(carbon_live(verified_live('_src/library'),pathlib.Path('Launcher/library_carbon.css').read_text(encoding='utf-8'),False),encoding='utf-8')"
+          if ($LASTEXITCODE -ne 0) { throw 'Overlay test failed' }
+          node --check patched.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
+      - name: Test editable metadata and persistent column controls in Chromium
+        shell: pwsh
+        run: |
+          npm install --no-save --package-lock=false playwright-core@1.51.1
+          if ($LASTEXITCODE -ne 0) { throw 'Browser test dependency failed' }
+          node updates/1.0.7/test_columns_107.js patched.js
+          if ($LASTEXITCODE -ne 0) { throw 'Column/metadata UI test failed' }
       - name: Assemble verified existing releases and test every prior version
         env:
           GH_TOKEN: ${{ github.token }}

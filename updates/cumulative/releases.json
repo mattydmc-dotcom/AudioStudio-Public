@@ -1,16 +1,47 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
   "baseline": {
     "tag": "v1.0.0",
     "name": "AudioStudio-1.0-Portable-Windows-x64.zip",
     "sha256": "bb68350f92554ab3d7c6008a92ec468425c1b622656ff8eaf6abc4cbdaa40602"
   },
   "patches": [
-    {"tag":"v1.0.1-patch","name":"AudioStudio-1.0.1-Aggiornamento.zip","sha256":"e2d85c024f758c9659782b1090013b818dfe2c102d1a0ecf1db111a02c2db4f0"},
-    {"tag":"v1.0.2-patch","name":"AudioStudio-1.0.2-Video-Converter.zip","sha256":"3d7d1c3f739046f0d94d12924c36515565aca4313594528a39c650e3014b256b"},
-    {"tag":"v1.0.3-patch","name":"AudioStudio-1.0.3-Music-Library.zip","sha256":"439327153f780d5ecfc6d20cd1f9a0cc96d808bf3a554346bfce16336d55221e"},
-    {"tag":"v1.0.4-patch","name":"AudioStudio-1.0.4-Music-Library.zip","sha256":"13b5d71ed80496df51917a7cffc37cc226430536299f30303a7f57b17ff6a89b"},
-    {"tag":"v1.0.5-patch","name":"AudioStudio-1.0.5-Video-Studio.zip","sha256":"ab13d28b122904b42ca80e1f86b3032b234b9165dae18c6a9491ffdd7a71fb34","binary_target":"Engine/VideoStudio.exe","binary_member":"VideoStudio.exe"},
-    {"tag":"v1.0.6-patch","name":"AudioStudio-1.0.6-Music-Library.zip","sha256":"9d9afc31625078f910fe54b53c4d4d2c3ba7438ceab1db11afc876b397aef07b"}
+    {
+      "tag": "v1.0.1-patch",
+      "name": "AudioStudio-1.0.1-Aggiornamento.zip",
+      "sha256": "e2d85c024f758c9659782b1090013b818dfe2c102d1a0ecf1db111a02c2db4f0"
+    },
+    {
+      "tag": "v1.0.2-patch",
+      "name": "AudioStudio-1.0.2-Video-Converter.zip",
+      "sha256": "3d7d1c3f739046f0d94d12924c36515565aca4313594528a39c650e3014b256b"
+    },
+    {
+      "tag": "v1.0.3-patch",
+      "name": "AudioStudio-1.0.3-Music-Library.zip",
+      "sha256": "439327153f780d5ecfc6d20cd1f9a0cc96d808bf3a554346bfce16336d55221e"
+    },
+    {
+      "tag": "v1.0.4-patch",
+      "name": "AudioStudio-1.0.4-Music-Library.zip",
+      "sha256": "13b5d71ed80496df51917a7cffc37cc226430536299f30303a7f57b17ff6a89b"
+    },
+    {
+      "tag": "v1.0.5-patch",
+      "name": "AudioStudio-1.0.5-Video-Studio.zip",
+      "sha256": "ab13d28b122904b42ca80e1f86b3032b234b9165dae18c6a9491ffdd7a71fb34",
+      "binary_target": "Engine/VideoStudio.exe",
+      "binary_member": "VideoStudio.exe"
+    },
+    {
+      "tag": "v1.0.6-patch",
+      "name": "AudioStudio-1.0.6-Music-Library.zip",
+      "sha256": "9d9afc31625078f910fe54b53c4d4d2c3ba7438ceab1db11afc876b397aef07b"
+    }
+  ],
+  "local_patch": [
+    "Launcher/library_patch.py",
+    "Apps/MusicLibrary/music_library/file_tags.py",
+    "Launcher/library_host.py"
   ]
 }
