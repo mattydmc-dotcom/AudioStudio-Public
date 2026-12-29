@@ -1,0 +1,43 @@
+name: AudioStudio - aggiornamento cumulativo
+on:
+  push:
+    branches: [main]
+    paths: ['updates/cumulative/**', '.github/workflows/cumulative.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: audiostudio-cumulative
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemble verified existing releases and test every prior version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python updates/cumulative/build_cumulative.py
+      - name: Upload the single cumulative ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content 'updates/cumulative/releases.json' -Raw | ConvertFrom-Json).version
+          $zip = "dist/AudioStudio-$version-Cumulativo.zip"
+          $tag = "v$version-cumulativo"
+          $existing = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existing -ne 'true') { throw 'Refusing to overwrite published release' }
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --target "$env:GITHUB_SHA" --draft --title "AudioStudio $version - Aggiornamento cumulativo" --notes "Per la suite portable 1.0.0 e ogni versione intermedia. Estrarre lo ZIP, chiudere le app AudioStudio, avviare Aggiorna-AudioStudio.cmd. Conserva libreria, impostazioni, file personali e associazioni Windows. Nessun aggiornamento intermedio necessario."
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
