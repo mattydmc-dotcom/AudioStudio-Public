@@ -2,7 +2,7 @@ name: AudioStudio - aggiornamento cumulativo
 on:
   push:
     branches: [main]
-    paths: ['updates/cumulative/**', 'updates/1.0.7/**', 'updates/1.0.8/**', 'updates/1.0.9/**', 'updates/1.0.10/**', '.github/workflows/cumulative.yml']
+    paths: ['updates/cumulative/**', 'updates/1.0.7/**', 'updates/1.0.8/**', 'updates/1.0.9/**', 'updates/1.0.10/**', 'updates/1.0.11/**', '.github/workflows/cumulative.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -43,16 +43,18 @@ jobs:
           Copy-Item 'updates/1.0.4/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
           Copy-Item 'updates/1.0.7/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
           Copy-Item 'updates/1.0.9/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.11/Apps/MusicLibrary/music_library/*.py' 'test-library/music_library'
+          Copy-Item 'updates/1.0.11/test_*.py' 'test-library'
           Copy-Item 'updates/1.0.9/test_*.py' 'test-library'
           Copy-Item 'updates/1.0.7/test_*.py' 'test-library'
           Copy-Item 'updates/1.0.4/test_metadata_editor.py' 'test-library'
           Copy-Item 'updates/1.0.10/test_album_archive.py' 'test-library'
-          Copy-Item 'updates/1.0.10/Launcher/album_archive.py' 'test-library'
+          Copy-Item 'updates/1.0.11/Launcher/album_archive.py' 'test-library'
           Push-Location test-library
-          python -m unittest -v test_file_tags_109 test_import_mapping test_rename_mapping test_metadata_editor test_column_prefs test_album_archive
+          python -m unittest -v test_file_tags_109 test_import_mapping test_rename_mapping test_metadata_editor test_column_prefs test_album_archive test_album_tracks test_archive_rename
           if ($LASTEXITCODE -ne 0) { throw 'Music Library regression test failed' }
           Pop-Location
-          python -c "import sys,pathlib; sys.path.insert(0,'updates/1.0.10/Launcher'); from library_patch import carbon_live,verified_live; pathlib.Path('patched.js').write_text(carbon_live(verified_live('_src/library'),pathlib.Path('Launcher/library_carbon.css').read_text(encoding='utf-8'),False),encoding='utf-8')"
+          python -c "import sys,pathlib; sys.path.insert(0,'updates/1.0.11/Launcher'); from library_patch import carbon_live,verified_live; pathlib.Path('patched.js').write_text(carbon_live(verified_live('_src/library'),pathlib.Path('Launcher/library_carbon.css').read_text(encoding='utf-8'),False),encoding='utf-8')"
           if ($LASTEXITCODE -ne 0) { throw 'Overlay test failed' }
           node --check patched.js
           if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
@@ -63,7 +65,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Browser test dependency failed' }
           node updates/1.0.7/test_columns_107.js patched.js
           if ($LASTEXITCODE -ne 0) { throw 'Column/metadata UI test failed' }
-          node updates/1.0.10/test_album_ui.js patched.js
+          node updates/1.0.11/test_album_ui.js patched.js
           if ($LASTEXITCODE -ne 0) { throw 'Album/Compilation UI test failed' }
       - name: Test Player label reading and layout order
         shell: pwsh

@@ -128,7 +128,7 @@ def test_install(out, original, versions, latest):
     # Every combination of previously installed patches, including partial
     # updates on separate apps and the already-current state.
     count=0
-    for flags in itertools.chain(((*prior,False,False) for prior in itertools.product((False,True),repeat=len(versions)-2)), [tuple(True for _ in versions[:-2])+(a,b) for a,b in ((True,False),(False,True),(True,True))]):
+    for flags in itertools.chain(((*prior,False,False,False) for prior in itertools.product((False,True),repeat=len(versions)-3)), [tuple(True for _ in versions[:-3])+recent for recent in itertools.product((False,True),repeat=3) if any(recent)]):
         state=original.copy()
         for enabled,patch in zip(flags,versions):
             if enabled:state.update(patch)

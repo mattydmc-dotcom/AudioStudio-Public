@@ -1,5 +1,5 @@
-AudioStudio 1.0.10 – AGGIORNAMENTO CUMULATIVO
-Compatibile con la suite portable ufficiale 1.0.0 e tutti gli aggiornamenti 1.0.1–1.0.10.
+AudioStudio 1.0.11 – AGGIORNAMENTO CUMULATIVO
+Compatibile con la suite portable ufficiale 1.0.0 e tutti gli aggiornamenti 1.0.1–1.0.11.
 Non richiede l'installazione di aggiornamenti intermedi.
 
 1. Chiudi AudioStudio e tutte le sue applicazioni.
@@ -9,7 +9,7 @@ Non richiede l'installazione di aggiornamenti intermedi.
 5. Attendi il messaggio di aggiornamento completato, quindi avvia AudioStudio normalmente.
 
 Il pacchetto comprende Music Library, Player, Video Studio, Video Converter e tutti
-gli interventi pubblicati fino alla 1.0.10. Sostituisce soltanto i file programma
+gli interventi pubblicati fino alla 1.0.11. Sostituisce soltanto i file programma
 verificati; i dati, le playlist, le copertine, i file audio, le impostazioni e
 le associazioni Windows sono conservati. Viene creato un backup automatico
 dei file sostituiti. Se un file non è riconosciuto, l'aggiornamento si ferma.
@@ -23,3 +23,5 @@ Player: artista, titolo, etichetta nell’ordine indicato in tutte e tre le moda
 Correzione importazione Music Library: Release legge il nome file senza estensione, Titolo il tag titolo. Reimporta la cartella originale per correggere il catalogo esistente senza riscrivere i file. Eventuali modifiche manuali nel catalogo sono conservate. Non usare la scrittura massiva prima di aver verificato i valori.
 
 Album e Compilation: archivi separati per CD interi o singole tracce, copertina, metadati del contenitore, ordine e riproduzione sequenziale. I file audio non vengono copiati né modificati. Per conservare gli archivi usa il backup della libreria; se cambia il percorso dell’HDD, modifica il contenitore e sostituisci il riferimento al file non disponibile.
+
+Album e Compilation: Metadati accanto a ogni file permette di modificare i tag originali o il nome del file, aggiornando i riferimenti esistenti. Durante la riproduzione ogni traccia mostra la copertina del proprio contenitore, senza sovrascrivere la copertina incorporata nel file.
