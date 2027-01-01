@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7",
+  "version": "1.0.8",
   "baseline": {
     "tag": "v1.0.0",
     "name": "AudioStudio-1.0-Portable-Windows-x64.zip",
@@ -39,9 +39,20 @@
       "sha256": "9d9afc31625078f910fe54b53c4d4d2c3ba7438ceab1db11afc876b397aef07b"
     }
   ],
-  "local_patch": [
-    "Launcher/library_patch.py",
-    "Apps/MusicLibrary/music_library/file_tags.py",
-    "Launcher/library_host.py"
+  "local_patches": [
+    {
+      "version": "1.0.7",
+      "files": [
+        "Launcher/library_patch.py",
+        "Apps/MusicLibrary/music_library/file_tags.py",
+        "Launcher/library_host.py"
+      ]
+    },
+    {
+      "version": "1.0.8",
+      "files": [
+        "Launcher/player_host.py"
+      ]
+    }
   ]
 }

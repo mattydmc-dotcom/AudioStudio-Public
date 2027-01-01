@@ -48,9 +48,9 @@ def collect(config, folder):
                 installer.safe_name(name)
             versions.append(entries)
             all_names.update(entries)
-    if config.get("local_patch"):
-        patch_dir=HERE.parent/config["version"]
-        entries={name:(patch_dir/name).read_bytes() for name in config["local_patch"]}
+    for patch in config.get("local_patches",[]):
+        patch_dir=HERE.parent/patch["version"]
+        entries={name:(patch_dir/name).read_bytes() for name in patch["files"]}
         for name in entries:
             installer.safe_name(name)
             all_names.add(name)

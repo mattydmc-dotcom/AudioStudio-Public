@@ -1,5 +1,5 @@
-AudioStudio 1.0.7 – AGGIORNAMENTO CUMULATIVO
-Compatibile con la suite portable ufficiale 1.0.0 e tutti gli aggiornamenti 1.0.1–1.0.7.
+AudioStudio 1.0.8 – AGGIORNAMENTO CUMULATIVO
+Compatibile con la suite portable ufficiale 1.0.0 e tutti gli aggiornamenti 1.0.1–1.0.8.
 Non richiede l'installazione di aggiornamenti intermedi.
 
 1. Chiudi AudioStudio e tutte le sue applicazioni.
@@ -9,7 +9,7 @@ Non richiede l'installazione di aggiornamenti intermedi.
 5. Attendi il messaggio di aggiornamento completato, quindi avvia AudioStudio normalmente.
 
 Il pacchetto comprende Music Library, Player, Video Studio, Video Converter e tutti
-gli interventi pubblicati fino alla 1.0.7. Sostituisce soltanto i file programma
+gli interventi pubblicati fino alla 1.0.8. Sostituisce soltanto i file programma
 verificati; i dati, le playlist, le copertine, i file audio, le impostazioni e
 le associazioni Windows sono conservati. Viene creato un backup automatico
 dei file sostituiti. Se un file non è riconosciuto, l'aggiornamento si ferma.
@@ -17,3 +17,5 @@ dei file sostituiti. Se un file non è riconosciuto, l'aggiornamento si ferma.
 Music Library: Release rinomina il file mantenendo estensione e cartella; Titolo scrive il tag titolo; Artista scrive il tag artista. Il tag Album originale resta invariato. Per applicare ai brani già modificati, selezionarli e usare il menu Scrivi metadati nei file. I file con nomi non consentiti o in conflitto non vengono sovrascritti.
 
 Metadati modificabili di default; una spunta blocca il campo. Vengono salvati i valori effettivamente modificati. Le preferenze delle colonne (visibilità, ordine, larghezza) vengono salvate nella cartella dati della libreria.
+
+Player: artista, titolo, etichetta nell’ordine indicato in tutte e tre le modalità. L’etichetta si legge dai tag del file e se manca non appare. Nessuna modifica ai file audio.

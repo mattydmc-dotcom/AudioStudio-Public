@@ -2,7 +2,7 @@ name: AudioStudio - aggiornamento cumulativo
 on:
   push:
     branches: [main]
-    paths: ['updates/cumulative/**', 'updates/1.0.7/**', '.github/workflows/cumulative.yml']
+    paths: ['updates/cumulative/**', 'updates/1.0.7/**', 'updates/1.0.8/**', '.github/workflows/cumulative.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -59,6 +59,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Browser test dependency failed' }
           node updates/1.0.7/test_columns_107.js patched.js
           if ($LASTEXITCODE -ne 0) { throw 'Column/metadata UI test failed' }
+      - name: Test Player label reading and layout order
+        shell: pwsh
+        run: |
+          python updates/1.0.8/test_player_label.py
+          if ($LASTEXITCODE -ne 0) { throw 'Player label tests failed' }
       - name: Assemble verified existing releases and test every prior version
         env:
           GH_TOKEN: ${{ github.token }}
