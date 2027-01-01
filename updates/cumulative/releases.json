@@ -1,5 +1,5 @@
 {
-  "version": "1.0.9",
+  "version": "1.0.10",
   "baseline": {
     "tag": "v1.0.0",
     "name": "AudioStudio-1.0-Portable-Windows-x64.zip",
@@ -59,6 +59,14 @@
       "files": [
         "Apps/MusicLibrary/music_library/importer.py",
         "Apps/MusicLibrary/music_library/file_tags.py"
+      ]
+    },
+    {
+      "version": "1.0.10",
+      "files": [
+        "Launcher/album_archive.py",
+        "Launcher/library_host.py",
+        "Launcher/library_patch.py"
       ]
     }
   ]

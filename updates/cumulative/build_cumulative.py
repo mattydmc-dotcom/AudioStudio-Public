@@ -63,7 +63,7 @@ def collect(config, folder):
         original={name:z.read(prefix+name) for name in sorted(all_names) if prefix+name in names}
         missing=all_names-set(original)
         # These are the only program files introduced since 1.0.0.
-        assert missing=={"Launcher/video_converter_host.py","Apps/MusicLibrary/music_library/file_tags.py","Apps/MusicLibrary/music_library/metadata_editor.py"},f"Unexpected baseline differences: {missing}"
+        assert missing=={"Launcher/album_archive.py","Launcher/video_converter_host.py","Apps/MusicLibrary/music_library/file_tags.py","Apps/MusicLibrary/music_library/metadata_editor.py"},f"Unexpected baseline differences: {missing}"
         assert prefix+"AudioStudio.exe" in names
         for name,expected in binary_base.items():
             assert installer.sha(original[name])==expected,"Video runtime baseline mismatch"
@@ -128,7 +128,7 @@ def test_install(out, original, versions, latest):
     # Every combination of previously installed patches, including partial
     # updates on separate apps and the already-current state.
     count=0
-    for flags in itertools.chain(((*prior,False) for prior in itertools.product((False,True),repeat=len(versions)-1)), [tuple(True for _ in versions)]):
+    for flags in itertools.chain(((*prior,False,False) for prior in itertools.product((False,True),repeat=len(versions)-2)), [tuple(True for _ in versions[:-2])+(a,b) for a,b in ((True,False),(False,True),(True,True))]):
         state=original.copy()
         for enabled,patch in zip(flags,versions):
             if enabled:state.update(patch)
