@@ -338,9 +338,9 @@ class Writer:
                 for table in ("enrichment_attempts", "enrichment_scan_targets"):
                     if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                         if table == "enrichment_attempts":
-                            c.execute("INSERT OR IGNORE INTO enrichment_attempts SELECT track_id,?,stage,outcome FROM enrichment_attempts WHERE track_id=? AND digest=?", (new_digest,track_id,old_digest))
+                            c.execute("INSERT OR IGNORE INTO enrichment_attempts SELECT track_id,?,stage,outcome FROM enrichment_attempts WHERE track_id=? AND digest=?", (new_digest,loc["track_id"],old_digest))
                         else:
-                            c.execute("UPDATE enrichment_scan_targets SET digest=? WHERE track_id=? AND digest=?", (new_digest,track_id,old_digest))
+                            c.execute("UPDATE enrichment_scan_targets SET digest=? WHERE track_id=? AND digest=?", (new_digest,loc["track_id"],old_digest))
             if rename and c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='suite_album_discs'").fetchone():
                 # Keep every virtual album/compilation reference to this file.
                 for ref in c.execute("SELECT id,path FROM suite_album_discs").fetchall():
